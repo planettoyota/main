@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Planet Toyota - Performance</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#17191E">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Performance">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F3F4F6;--card:#fff;--ink:#17191E;--mut:#6B7079;--line:#E3E5E9;--soft:#EEF0F3;--red:#C8102E;--graphite:#17191E;--graphite-2:#22252C;--silver:#C9CDD3;
+  --ok:#1E7A4C;--okbg:#E3F3EA;--warn:#9A5B06;--warnbg:#FBF0DC;--bad:#B3261E;--badbg:#FBE5E3;--blue:#1D4F91;--bluebg:#E4ECF8;
+  --shadow:0 1px 1px rgba(23,25,30,.04),0 10px 30px -12px rgba(23,25,30,.18);--gut:max(16px,calc(50vw - 560px))}
+@media (prefers-color-scheme:dark){:root{--bg:#0F1114;--card:#181B20;--ink:#F1F2F4;--mut:#9AA0AA;--line:#2A2E35;--soft:#20242A;--graphite:#0B0C0F;--graphite-2:#16181D;
+  --okbg:#14301F;--ok:#5FD08F;--warnbg:#33260F;--warn:#E9B25C;--badbg:#3A1714;--bad:#F08A80;--bluebg:#16243A;--blue:#8DB4EC;--shadow:0 1px 1px rgba(0,0,0,.3),0 14px 34px -14px rgba(0,0,0,.6)}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);overflow-x:hidden}
+body{font:15px/1.45 Manrope,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;font-feature-settings:"tnum" 1;min-height:100dvh}
+h1,h2,h3,h4,p{margin:0}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:inherit}
+.hide{display:none!important}
+:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.band{position:relative;background:radial-gradient(120% 90% at 85% -10%,rgba(255,255,255,.12),rgba(255,255,255,0) 55%),linear-gradient(180deg,var(--graphite-2),var(--graphite));
+  color:#F4F5F7;padding:calc(18px + env(safe-area-inset-top)) var(--gut) 0}
+.band .row1{display:flex;align-items:center;gap:10px}
+.brand{display:flex;align-items:center;gap:10px;font-size:13px;font-weight:600;color:var(--silver);flex:1;min-width:0}
+.brand i{width:22px;height:22px;border-radius:6px;background:var(--red);display:grid;place-items:center;font:800 10px/1 Manrope,sans-serif;color:#fff;font-style:normal}
+.brand span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.iconbtn{border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.06);color:#fff;border-radius:10px;padding:7px 11px;font-size:13px;font-weight:600}
+.queue{display:flex;align-items:flex-end;gap:22px;margin-top:18px;flex-wrap:wrap}
+.queue .big{font-size:52px;font-weight:800;letter-spacing:-.04em;line-height:.95}
+.queue .big small{display:block;font-size:13px;font-weight:500;letter-spacing:0;color:var(--silver);margin-top:8px}
+.queue .split{display:flex;gap:18px;padding-bottom:4px}
+.queue .split div{font-size:13px;color:var(--silver)}
+.queue .split b{display:block;font-size:20px;color:#fff;font-weight:700}
+.tabs{display:flex;gap:4px;margin-top:20px;overflow-x:auto;scrollbar-width:none;position:relative}
+.tabs::-webkit-scrollbar{display:none}
+.tabs::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;background:linear-gradient(90deg,var(--red),rgba(200,16,46,.5) 40%,rgba(200,16,46,0))}
+.tabs button{border:0;background:none;color:var(--silver);padding:10px 12px 12px;font-weight:600;font-size:14px;white-space:nowrap;border-bottom:2px solid transparent;position:relative;z-index:1}
+.tabs button.on{color:#fff;border-bottom-color:#fff}
+.tabs button em{font-style:normal;font-size:12px;background:rgba(255,255,255,.12);border-radius:20px;padding:1px 7px;margin-left:6px}
+.chip{display:inline-block;font-size:12px;font-weight:600;border-radius:20px;padding:2px 9px;background:var(--soft);color:var(--mut);white-space:nowrap}
+.chip.ok{background:var(--okbg);color:var(--ok)}.chip.warn{background:var(--warnbg);color:var(--warn)}.chip.bad{background:var(--badbg);color:var(--bad)}.chip.blue{background:var(--bluebg);color:var(--blue)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-weight:700;text-decoration:none;color:var(--ink)}
+.btn.pri{background:var(--graphite);border-color:var(--graphite);color:#fff}
+.btn.call{background:var(--ok);border-color:var(--ok);color:#fff;flex:1}
+.btn.wa{background:#1FA855;border-color:#1FA855;color:#fff}
+.btn.sm{min-height:36px;padding:0 12px;font-size:14px}
+.btn:disabled{opacity:.5}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--graphite);color:#fff;padding:11px 16px;border-radius:12px;font-weight:600;font-size:14px;z-index:50;max-width:90vw;box-shadow:var(--shadow)}
+#busy{position:fixed;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,transparent,var(--red),transparent);background-size:50% 100%;animation:bz 1s linear infinite;z-index:60}
+@keyframes bz{from{background-position:-50% 0}to{background-position:150% 0}}
+@media (prefers-reduced-motion:reduce){#busy{animation:none;background:var(--red)}}
+#gate{position:fixed;inset:0;z-index:99;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:28px;text-align:center}
+#gate b{font-size:19px}#gate p{color:var(--mut);max-width:320px;margin:8px 0 20px}
+
+.wrap{padding:16px var(--gut) 40px}
+.hero{display:flex;align-items:flex-end;gap:26px;margin-top:18px;flex-wrap:wrap}
+.hero .big{font-size:52px;font-weight:800;letter-spacing:-.04em;line-height:.95}
+.hero .big span{font-size:24px;color:var(--silver);font-weight:700;letter-spacing:-.01em}
+.hero .big small{display:block;font-size:13px;font-weight:500;letter-spacing:0;color:var(--silver);margin-top:8px}
+.hero .split{display:flex;gap:20px;padding-bottom:4px;flex-wrap:wrap}
+.hero .split div{font-size:13px;color:var(--silver)}.hero .split b{display:block;font-size:20px;color:#fff;font-weight:700}
+.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+.bar h2{font-size:18px;font-weight:800;flex:1;min-width:180px}
+.mnav{display:flex;gap:6px;align-items:center}
+select.scope{min-height:40px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:0 10px;font-weight:600;max-width:100%}
+.sec{font-size:13px;font-weight:700;color:var(--mut);margin:22px 2px 10px}
+.tgts{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
+.tg{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;box-shadow:var(--shadow)}
+.tg span{display:block;font-size:13px;color:var(--mut);font-weight:600}
+.tg b{display:block;font-size:26px;font-weight:800;letter-spacing:-.02em;margin-top:2px}
+.tg b small{font-size:14px;color:var(--mut);font-weight:600;letter-spacing:0}
+.meter{height:6px;border-radius:4px;background:var(--soft);margin-top:10px;overflow:hidden;position:relative}
+.meter i{display:block;height:100%;border-radius:4px;background:var(--ink)}
+.meter.ok i{background:var(--ok)}.meter.warn i{background:var(--warn)}.meter.bad i{background:var(--bad)}
+.meter em{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--mut);opacity:.6}
+.tg .pace{font-size:12px;color:var(--mut);margin-top:6px}
+.ranks{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+.grid4{display:grid;gap:12px}
+@media (min-width:900px){.grid4{grid-template-columns:1fr 1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:var(--shadow)}
+.card h3{font-size:16px;font-weight:800;margin-bottom:12px}
+.funnel .st{display:grid;grid-template-columns:120px 1fr 52px;gap:10px;align-items:center;margin-bottom:9px;font-size:14px}
+.funnel .st .bx{height:22px;border-radius:6px;background:var(--soft);overflow:hidden}
+.funnel .st .bx i{display:block;height:100%;background:var(--ink);border-radius:6px;min-width:3px}
+.funnel .st:last-child .bx i{background:var(--red)}
+.funnel .st b{text-align:right}
+.kv{display:grid;grid-template-columns:1fr auto;gap:0;font-size:14px}
+.kv div{padding:9px 0;border-top:1px solid var(--line)}.kv div:nth-child(-n+2){border-top:0}
+.kv .v{text-align:right;font-weight:700}.kv .v small{color:var(--mut);font-weight:600;margin-left:6px}
+.kv .bad{color:var(--bad)}.kv .ok{color:var(--ok)}
+.why{margin-top:10px;font-size:13px;color:var(--mut)}
+.trend svg{width:100%;height:auto;display:block}
+.trend .lg{display:flex;gap:14px;font-size:13px;color:var(--mut);margin-top:6px}.trend .lg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.tw{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow)}
+table.t{width:100%;border-collapse:collapse;font-size:14px;min-width:820px}
+table.t th{position:sticky;top:0;background:var(--card);text-align:right;font-size:12px;font-weight:700;color:var(--mut);padding:10px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+table.t th:first-child,table.t td:first-child{text-align:left}
+table.t td{padding:10px 10px;border-top:1px solid var(--line);text-align:right;white-space:nowrap}
+table.t tr.click{cursor:pointer}table.t tr.click:hover td{background:var(--soft)}
+table.t tr.team td{background:var(--soft);font-weight:800}
+table.t tr.total td{font-weight:800;border-top:2px solid var(--ink)}
+table.t td small{display:block;color:var(--mut);font-size:12px;font-weight:600}
+table.t .lo{color:var(--bad);font-weight:700}table.t .hi{color:var(--ok);font-weight:700}
+table.t input{width:86px;min-height:36px;border:1px solid var(--line);border-radius:8px;background:var(--card);padding:0 8px;text-align:right}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}
+.empty{background:var(--card);border:1px dashed var(--line);border-radius:14px;padding:30px;text-align:center;color:var(--mut)}
+.hint{font-size:13px;color:var(--mut)}
+.clist{display:grid;gap:12px}@media (min-width:1000px){.clist{grid-template-columns:1fr 1fr}}
+.cc.done{opacity:.85}.cch{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.cc ul.why{margin:10px 0;padding-left:18px;font-size:14px;color:var(--bad)}
+.kv.ev{font-size:13px}
+.ccf{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-top:12px}
+.ccf label{font-size:12px;font-weight:700;color:var(--mut);display:flex;flex-direction:column;gap:4px}
+.ccf select,.ccf input{min-height:40px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:0 10px;font:inherit;font-size:14px}
+.ccf input{flex:1;min-width:180px}
+table.mini{width:100%;border-collapse:collapse;font-size:14px}
+table.mini th{text-align:right;font-size:12px;color:var(--mut);font-weight:700;padding:6px 6px}table.mini th:first-child,table.mini td:first-child{text-align:left}
+table.mini td{text-align:right;padding:8px 6px;border-top:1px solid var(--line);vertical-align:top}table.mini tr.sep td{border-top:2px solid var(--line)}
+small.up{color:var(--ok);font-weight:700;font-size:12px}small.dn{color:var(--bad);font-weight:700;font-size:12px}
+details.pl{margin-top:10px}details.pl summary{cursor:pointer;font-weight:700;font-size:14px}
+#printbox{display:none}
+@media print{
+  body.printing>*:not(#printbox){display:none!important}body.printing #printbox{display:block}
+  body:not(.printing) .band .row1,body:not(.printing) .tabs,body:not(.printing) .bar .btn,body:not(.printing) select.scope,body:not(.printing) #toast{display:none!important}
+  body{background:#fff}.card,.tg{box-shadow:none;break-inside:avoid}.ppage{break-after:page;padding:0 4mm}.ppage:last-child{break-after:auto}
+  .phead{display:flex;justify-content:space-between;font-size:11px;color:#555;border-bottom:1px solid #ccc;padding-bottom:6px;margin-bottom:10px}
+  .ppage h1{font-size:22px;margin:4px 0 10px}.pkpi{display:flex;gap:24px;margin-bottom:6px}.pkpi span{display:block;font-size:11px;color:#555}.pkpi b{font-size:20px}
+  .grid4{grid-template-columns:1fr 1fr!important}.tgts{grid-template-columns:repeat(5,1fr)!important}
+}
+</style>
+</head>
+<body>
+<div id="gate"><b>Checking your login…</b><p>Please wait.</p></div>
+<div id="busy" class="hide"></div>
+<header class="band">
+  <div class="row1"><div class="brand"><i>PT</i><span id="who">Performance</span></div><button class="iconbtn" id="refresh">Refresh</button><button class="iconbtn" id="portal">Portal</button></div>
+  <div class="hero" id="hero"></div>
+  <nav class="tabs" id="tabs" aria-label="View"></nav>
+</header>
+<main class="wrap"><div class="bar" id="bar"></div><div id="view"></div></main>
+<div id="toast" class="hide" role="status"></div>
+<script>
+'use strict';
+const API = 'https://script.google.com/macros/s/AKfycbzXfD9Cc88ABMVRNXUP71AwsPGGTbUgVxCUOuYq7eyvQ6ZwwSjC4J9sd-V8XvT8WRnB8A/exec';   // same Apps Script as New Vehicle Billing
+const PORTAL = 'https://planettoyota.github.io/main/';
+const XLSX_JS = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';
+const APP_VERSION = '30 Nov 2026 (3)';
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const MON = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const today = () => new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 10);
+const monName = m => MON[+m.slice(5, 7) - 1] + ' ' + m.slice(0, 4), monShort = m => MON[+m.slice(5, 7) - 1].slice(0, 3);
+const addM = (m, n) => { const d = new Date(m + '-01T00:00:00Z'); d.setUTCMonth(d.getUTCMonth() + n); return d.toISOString().slice(0, 7); };
+const inr = n => '₹' + Math.round(Number(n) || 0).toLocaleString('en-IN');
+const lakh = n => { n = Number(n) || 0; return n >= 1e5 ? '₹' + (n / 1e5).toFixed(n >= 1e7 ? 0 : 1) + ' L' : inr(n); };
+const pct = (a, b) => b ? Math.round(a * 100 / b) + '%' : '–';
+const avg = p => p[1] ? (p[0] / p[1]).toFixed(1) : '–';
+const ord = n => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
+let M = today().slice(0, 7), D = null, TAB = 'score', SCOPE = '', CACHE = {};
+
+/* ---------- server ---------- */
+function sess(){ try { return JSON.parse(localStorage.getItem('pt_portal') || 'null') || {}; } catch (e) { return {}; } }
+const tok = () => sess().token || '';
+function jsonp(action, data){
+  return new Promise((res, rej) => {
+    const cb = 'cb' + Date.now() + Math.floor(Math.random() * 1e6), s = document.createElement('script');
+    const done = () => { clearTimeout(t); delete window[cb]; s.remove(); };
+    const t = setTimeout(() => { done(); rej(new Error('The server did not respond. Check the internet and try again.')); }, 60000);
+    window[cb] = r => { done(); if (r && r.ok) res(r); else rej(new Error(r && r.error === 'Unknown action' ? 'The Apps Script is older than this page. Ask the admin to deploy the latest New Vehicle Billing script.' : (r && r.error) || 'Error')); };
+    s.onerror = () => { done(); rej(new Error('No connection to the server. Check the internet and try again.')); };
+    s.src = API + '?action=' + action + '&callback=' + cb + '&n=' + Date.now() + '&payload=' + encodeURIComponent(JSON.stringify(Object.assign({ptk: tok()}, data || {})));
+    document.head.appendChild(s);
+  });
+}
+let busyN = 0;
+async function run(fn){ busyN++; $('busy').classList.remove('hide'); try { return await fn(); } catch (e) { toast(e.message, 6500); } finally { if (!--busyN) $('busy').classList.add('hide'); } }
+let tt; function toast(m, ms = 2600){ const t = $('toast'); t.textContent = m; t.classList.remove('hide'); clearTimeout(tt); tt = setTimeout(() => t.classList.add('hide'), ms); }
+function gate(title, msg, retry){ const g = $('gate'); g.classList.remove('hide'); g.innerHTML = `<b>${esc(title)}</b><p>${esc(msg)}</p>` + (retry ? '<button class="btn pri" onclick="location.reload()">Try again</button><br><br>' : '') + `<button class="btn" onclick="location.href=PORTAL">Go to Staff Portal</button>`; }
+async function load(force){ if (!force && CACHE[M]) { D = CACHE[M]; return; } D = CACHE[M] = await jsonp('perfData', {month: M}); }
+
+/* ---------- adding up: a person, a team or the whole dealership ---------- */
+const NUMS = ['enq','contacted','fast','ctdms','walkins','needs','td','hv','quotes','bookedEnq','lost','bookings','cancelled','retail','ew','acc','accCars','tgloss','tsmile','insUs','finIn','finAny','value','fuDue','fuOnTime','openNow','overdueNow','hotNow','low','comps',
+  'discCons','discExch','discCorp','discOther','discCars','pendNow','fuAll','calls','coldCalls','walkAtt'];
+const PAIRS = ['d1','d3','d30','chk'], TK = ['Enquiries','TestDrives','Bookings','Retail','EW','AccAmt','TGloss','Insurance','Finance'];
+function sum(rows){
+  const o = {lostWhy: {}, target: null, trend: (D.months || []).map(() => [0, 0]), bySrc: {}, byModel: {}, pendAge: [0, 0, 0, 0], cmp: {lm: [0, 0, 0], ly: [0, 0, 0], ytd: [0, 0, 0], lytd: [0, 0, 0]}};
+  NUMS.forEach(k => o[k] = 0); PAIRS.forEach(k => o[k] = [0, 0]);
+  rows.forEach(r => {
+    NUMS.forEach(k => o[k] += Number(r[k]) || 0); PAIRS.forEach(k => { o[k][0] += r[k][0]; o[k][1] += r[k][1]; });
+    Object.entries(r.lostWhy || {}).forEach(([w, n]) => o.lostWhy[w] = (o.lostWhy[w] || 0) + n);
+    (r.trend || []).forEach((x, i) => { o.trend[i][0] += x[0]; o.trend[i][1] += x[1]; });
+    Object.entries(r.bySrc || {}).forEach(([k, v]) => { const a = o.bySrc[k] = o.bySrc[k] || [0, 0, 0]; v.forEach((n, i) => a[i] += n); });
+    Object.entries(r.byModel || {}).forEach(([k, v]) => { const a = o.byModel[k] = o.byModel[k] || [0, 0]; v.forEach((n, i) => a[i] += n); });
+    (r.pendAge || []).forEach((n, i) => o.pendAge[i] += n);
+    if (r.cmp) Object.keys(o.cmp).forEach(k => (r.cmp[k] || []).forEach((n, i) => o.cmp[k][i] += n));
+    if (r.target) { o.target = o.target || {}; TK.forEach(k => o.target[k] = (o.target[k] || 0) + (r.target[k] || 0)); }
+  });
+  return o;
+}
+const teamsOf = () => { const t = {}; D.rows.forEach(r => { if (r.tl) (t[r.tl] = t[r.tl] || []).push(r); }); return t; };
+function scopeRows(){
+  if (!SCOPE) return D.level === 'self' ? D.rows : D.rows;
+  if (SCOPE.startsWith('team:')) return teamsOf()[SCOPE.slice(5)] || [];
+  return D.rows.filter(r => r.name === SCOPE);
+}
+const scopeName = () => !SCOPE ? (D.level === 'dealership' ? 'Planet Toyota, Narnaul' : D.level === 'team' ? 'My team' : D.me) : SCOPE.startsWith('team:') ? 'Team ' + SCOPE.slice(5) : SCOPE;
+// how far through the month we are (for the pace line on each target)
+function pace(){ const t = today(); if (M < t.slice(0, 7)) return 1; if (M > t.slice(0, 7)) return 0; const days = new Date(Date.UTC(+M.slice(0, 4), +M.slice(5, 7), 0)).getUTCDate(); return +t.slice(8, 10) / days; }
+
+/* ---------- drawing ---------- */
+function header(){
+  const s = sum(scopeRows()), tg = s.target || {};
+  $('who').textContent = 'Performance · ' + D.me;
+  $('hero').innerHTML = `<div class="big">${s.bookings}${tg.Bookings ? `<span> / ${tg.Bookings}</span>` : ''}<small>bookings in ${esc(monName(M))} · ${esc(scopeName())}</small></div>
+    <div class="split"><div><b>${s.retail}${tg.Retail ? ' / ' + tg.Retail : ''}</b>retail</div><div><b>${s.enq}</b>new enquiries</div><div><b>${pct(s.bookings, s.enq)}</b>enquiry to booking</div></div>`;
+  const open = (D.checks || []).filter(c => !c.decided).length;
+  const tabs = [['score', 'Scorecard']].concat(D.level !== 'self' ? [['people', D.level === 'team' ? 'My team' : 'Salespeople']] : []).concat(D.canSetTargets ? [['targets', 'Targets'], ['credit', 'Credit check' + (open ? ' · ' + open : '')]] : []);
+  $('tabs').innerHTML = tabs.map(([k, t]) => `<button data-tab="${k}" class="${TAB === k ? 'on' : ''}">${t}</button>`).join('');
+}
+function bar(){
+  let sel = '';
+  if (D.level !== 'self' && TAB === 'score') {
+    const T = teamsOf(), opts = [['', D.level === 'dealership' ? 'Whole dealership' : 'My team (all)']];
+    if (D.level === 'dealership') Object.keys(T).sort().forEach(t => opts.push(['team:' + t, 'Team ' + t]));
+    D.rows.forEach(r => opts.push([r.name, r.name + (r.name === D.me ? ' (me)' : '')]));
+    sel = `<select class="scope" id="scope" aria-label="Whose figures">${opts.map(([v, t]) => `<option value="${esc(v)}"${v === SCOPE ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select>`;
+  }
+  const past = M < today().slice(0, 7);
+  const close = D.closed ? `<span class="chip ok" title="Closed by ${esc(D.closedBy)} on ${esc(D.closedAt)}">Final figures · closed ${esc(String(D.closedAt).slice(0, 10))}</span>${D.canSetTargets ? '<button class="btn sm" data-act="reopen">Re-open</button>' : ''}`
+    : D.canSetTargets && past ? '<button class="btn sm" data-act="close">Close month</button>' : '';
+  const print = TAB === 'score' ? `<button class="btn sm" data-act="print">Print / PDF</button>${D.level !== 'self' ? '<button class="btn sm" data-act="pack">Review pack (PDF)</button>' : ''}` : '';
+  $('bar').innerHTML = `<h2>${esc(monName(M))}</h2>${close}${print}<div class="mnav"><button class="btn sm" data-m="-1" aria-label="Previous month">‹</button><button class="btn sm" data-m="0">This month</button><button class="btn sm" data-m="1" aria-label="Next month"${M >= today().slice(0, 7) ? ' disabled' : ''}>›</button></div>${sel}`;
+}
+function render(){ header(); bar(); $('view').innerHTML = TAB === 'people' ? peopleHtml() : TAB === 'targets' ? targetsHtml() : TAB === 'credit' ? creditHtml() : scoreHtml(); }
+// Sales where the name on the file may not be who really sold the car: the SM / owner looks at the evidence and decides
+function creditHtml(){
+  const L = D.checks || [];
+  if (!L.length) return '<div class="empty">No doubtful sales this month. Every file is credited to the person the evidence points to.</div>';
+  const names = [...new Set(D.rows.map(r => r.name))].sort();
+  return `<p class="hint" style="margin:0 0 12px">A file is listed when a TL or manager made it but named someone else, or the customer (Day 1 call) or the enquiry trail points to another person. The sale counts for whoever you choose here, in every figure and rank.</p>
+    <div class="clist">${L.map(c => { const opts = [...new Set([c.named, c.maker, c.said, c.enquirySE, ...Object.keys(c.fu), ...names].filter(Boolean))];
+      return `<article class="card cc${c.decided ? ' done' : ''}" data-id="${esc(c.DealID)}"><div class="cch"><div><b>${esc(c.Customer)}</b> <span class="hint">${esc(c.Model)} · ${esc(c.DealID)} · booked ${esc(c.Booked)}${c.Delivered ? ' · delivered ' + esc(c.Delivered) : ''}</span></div>
+        ${c.decided ? `<span class="chip ok">Counts for ${esc(c.credited)}</span>` : `<span class="chip bad">To check</span>`}</div>
+        <ul class="why">${c.why.map(w => `<li>${esc(w)}</li>`).join('')}</ul>
+        <div class="kv ev"><div>Name on the file</div><div class="v">${esc(c.named)}</div><div>File made by</div><div class="v">${esc(c.maker)}</div>
+          <div>Enquiry was with</div><div class="v">${esc(c.enquirySE || '–')}</div><div>Follow-ups done by</div><div class="v">${Object.keys(c.fu).length ? esc(Object.entries(c.fu).map(([n, k]) => n + ' (' + k + ')').join(', ')) : '–'}</div>
+          <div>Customer said attended by</div><div class="v">${esc(c.said || 'Not asked yet')}</div></div>
+        ${c.decided ? `<p class="hint">${esc(c.setBy)} · ${esc(c.setAt)}${c.note ? ' · “' + esc(c.note) + '”' : ''}</p>` : ''}
+        <div class="ccf"><label>Counts for<select data-to>${opts.map(n => `<option${n === c.credited ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></label>
+          <input data-note placeholder="Why (needed when changing)" value="${esc(c.note)}" maxlength="300"><button class="btn sm pri" data-act="credit">${c.decided ? 'Change' : 'Save'}</button></div></article>`; }).join('')}</div>`;
+}
+
+function tgCard(label, actual, target, fmt){
+  fmt = fmt || (x => x);
+  if (!target) return `<div class="tg"><span>${label}</span><b>${fmt(actual)}</b><div class="pace">No target set</div></div>`;
+  const p = actual / target, exp = pace(), cls = p >= exp ? 'ok' : p >= exp * .8 ? 'warn' : 'bad';
+  return `<div class="tg"><span>${label}</span><b>${fmt(actual)} <small>of ${fmt(target)}</small></b><div class="meter ${cls}"><i style="width:${Math.min(100, p * 100)}%"></i>${exp > 0 && exp < 1 ? `<em style="left:${exp * 100}%"></em>` : ''}</div>
+    <div class="pace">${Math.round(p * 100)}% done${exp > 0 && exp < 1 ? ' · should be ' + Math.round(exp * 100) + '% by today' : ''}</div></div>`;
+}
+function scoreHtml(){
+  const rows = scopeRows(); if (!rows.length) return '<div class="empty">No figures for this choice.</div>';
+  const s = sum(rows), tg = s.target || {}, one = rows.length === 1 ? rows[0] : null;
+  let h = `<div class="sec">Against target${D.canSetTargets && !s.target ? ' · set targets in the Targets tab' : ''}</div><div class="tgts">
+    ${tgCard('Bookings', s.bookings, tg.Bookings)}${tgCard('Retail', s.retail, tg.Retail)}${tgCard('New enquiries', s.enq, tg.Enquiries)}${tgCard('Test drives', s.td, tg.TestDrives)}
+    ${tgCard('Extended warranty', s.ew, tg.EW)}${tgCard('Accessories', s.acc, tg.AccAmt, lakh)}${tgCard('T-Gloss', s.tgloss, tg.TGloss)}${tgCard('Insurance with us', s.insUs, tg.Insurance)}${tgCard('Finance (in-house)', s.finIn, tg.Finance)}</div>`;
+  if (one && one.rank) {
+    const RK = [['bookings', 'Bookings'], ['retail', 'Retail'], ['conv', 'Conversion'], ['td', 'Test drives'], ['ew', 'EW share'], ['accPer', 'Accessories per car'], ['onTime', 'Follow-ups on time'], ['feedback', 'Customer rating']];
+    h += `<div class="ranks">${RK.filter(([k]) => one.rank[k]).map(([k, t]) => { const [n, of] = one.rank[k]; return `<span class="chip ${n === 1 ? 'ok' : n <= 3 ? 'blue' : n > of * .66 ? 'bad' : ''}">${t}: ${ord(n)} of ${of}</span>`; }).join('')}</div>`;
+  }
+  const F = [['New enquiries', s.enq], ['Contacted', s.contacted], ['Test drives', s.td], ['Quotations', s.quotes], ['Bookings', s.bookings]], fmax = Math.max(1, ...F.map(x => x[1]));
+  const why = Object.entries(s.lostWhy).sort((a, b) => b[1] - a[1]).slice(0, 3);
+  const kv = (k, v, sub, cls) => `<div>${k}</div><div class="v${cls ? ' ' + cls : ''}">${v}${sub ? `<small>${sub}</small>` : ''}</div>`;
+  h += `<div class="sec">${esc(scopeName())}</div><div class="grid4">
+    <div class="card funnel"><h3>Sales funnel</h3>${F.map(([t, n]) => `<div class="st"><span>${t}</span><div class="bx"><i style="width:${n * 100 / fmax}%"></i></div><b>${n}</b></div>`).join('')}
+      <div class="kv" style="margin-top:6px">${kv('Enquiry to booking', pct(s.bookings, s.enq))}${kv('Test drive to booking', pct(s.bookings, s.td))}${kv('Home visits done', s.hv)}${kv('Lost (approved)', s.lost, '', s.lost ? 'bad' : '')}</div>
+      ${why.length ? `<p class="why">Main lost reasons: ${why.map(([w, n]) => esc(w) + ' (' + n + ')').join(', ')}</p>` : ''}</div>
+    <div class="card"><h3>Retail and value added</h3><div class="kv">${kv('Cars delivered', s.retail)}${kv('Extended warranty', s.ew, pct(s.ew, s.retail))}
+      ${kv('Accessories', lakh(s.acc), s.retail ? inr(s.acc / s.retail) + ' per car' : '')}${kv('T-Gloss', s.tgloss, pct(s.tgloss, s.retail))}${kv('T-Smile', s.tsmile, pct(s.tsmile, s.retail))}
+      ${kv('Insurance with us', s.insUs, pct(s.insUs, s.retail))}${kv('Finance in-house', s.finIn, s.finAny ? 'of ' + s.finAny + ' financed' : '')}${kv('Bookings cancelled', s.cancelled, '', s.cancelled ? 'bad' : '')}</div></div>
+    <div class="card"><h3>Follow-up discipline</h3><div class="kv">${kv('Follow-ups done on time', pct(s.fuOnTime, s.fuDue), s.fuDue ? s.fuOnTime + ' of ' + s.fuDue : '', s.fuDue && s.fuOnTime / s.fuDue < .8 ? 'bad' : s.fuDue ? 'ok' : '')}
+      ${kv('Overdue right now', s.overdueNow, 'of ' + s.openNow + ' open', s.overdueNow ? 'bad' : 'ok')}${kv('First contact within 24 hours', pct(s.fast, s.enq))}${kv('CTDMS no. entered', pct(s.ctdms, s.enq))}
+      ${kv('Needs analysis on walk-ins', pct(s.needs, s.walkins), s.walkins ? s.needs + ' of ' + s.walkins : '')}${kv('Hot enquiries open', s.hotNow)}</div></div>
+    <div class="card"><h3>Customer feedback</h3><div class="kv">${kv('Day 1 call rating (delivery)', avg(s.d1), s.d1[1] ? s.d1[1] + ' calls' : '')}${kv('Day 3 call rating', avg(s.d3), s.d3[1] ? s.d3[1] + ' calls' : '')}
+      ${kv('Day 30 call rating', avg(s.d30), s.d30[1] ? s.d30[1] + ' calls' : '')}${kv('Rated 1 or 2', s.low, '', s.low ? 'bad' : '')}${kv('Complaints logged', s.comps, '', s.comps ? 'bad' : '')}${kv('CRE check-call rating', avg(s.chk), s.chk[1] ? s.chk[1] + ' calls' : '')}</div></div>
+    ${extraCards(s, rows)}
+    <div class="card trend" style="grid-column:1/-1"><h3>Last six months</h3>${trendSvg(s.trend)}<div class="lg"><span><i style="background:var(--ink)"></i>Bookings</span><span><i style="background:var(--red)"></i>Retail</span></div></div>
+  </div>`;
+  return h;
+}
+const chg = (a, b) => b ? `<small class="${a >= b ? 'up' : 'dn'}">${a >= b ? '▲' : '▼'} ${Math.abs(Math.round((a - b) * 100 / b))}%</small>` : '';
+const MODELS = ['Glanza', 'Urban Cruiser Taisor', 'Rumion', 'Urban Cruiser Hyryder', 'Innova Crysta', 'Innova Hycross', 'Fortuner', 'Fortuner Legender', 'Hilux', 'Camry', 'Vellfire', 'Land Cruiser'];
+function extraCards(s, rows){
+  const kv = (k, v, sub, cls) => `<div>${k}</div><div class="v${cls ? ' ' + cls : ''}">${v}${sub ? `<small>${sub}</small>` : ''}</div>`;
+  const per = n => s.discCars ? inr(n / s.discCars) : '–', dealer = s.discExch + s.discCorp + s.discOther, all = dealer + s.discCons;
+  const one = rows.length === 1 ? rows[0] : null, whole = !SCOPE && D.level === 'dealership';
+  // sources
+  const src = Object.entries(s.bySrc).sort((a, b) => b[1][0] - a[1][0]);
+  // models (with the dealership's model targets when looking at the whole dealership)
+  const mt = whole ? D.modelTargets || {} : {}, pendBy = {}; scopePending().forEach(x => { const m = x.Model.split(' ').slice(0, 3).join(' '); const k = Object.keys(s.byModel).concat(Object.keys(mt)).find(n => x.Model.indexOf(n) === 0) || x.Model.split(' ')[0]; pendBy[k] = (pendBy[k] || 0) + 1; });
+  const models = [...new Set(Object.keys(s.byModel).concat(Object.keys(mt)).concat(Object.keys(pendBy)))].sort((a, b) => ((s.byModel[b] || [0])[0] - (s.byModel[a] || [0])[0]) || (a < b ? -1 : 1));
+  const P = scopePending(), canc = s.bookings + s.cancelled;
+  const cm = s.cmp, cn = D.cmpNames || {};
+  const T = (D.todayList || []).filter(x => rows.some(r => r.name === x.se));
+  return `
+    <div class="card"><h3>Discount given</h3><div class="kv">${kv('Cars delivered', s.discCars)}${kv('Total discount per car', per(all))}${kv('Consumer scheme (TKM)', per(s.discCons), lakh(s.discCons) + ' total')}
+      ${kv('Exchange bonus', per(s.discExch))}${kv('Corporate discount', per(s.discCorp))}${kv('Dealer / other discount', per(s.discOther), lakh(s.discOther) + ' total', s.discOther ? 'bad' : '')}
+      ${kv('Dealer-funded per car', per(dealer), 'exchange + corporate + other')}</div>${one && one.rank && one.rank.disc ? `<p class="why">Lowest dealer discount: ${ord(one.rank.disc[0])} of ${one.rank.disc[1]}</p>` : ''}</div>
+    <div class="card"><h3>Compared with</h3><table class="mini"><tr><th></th><th>Bookings</th><th>Retail</th><th>Enquiries</th></tr>
+      <tr><td>${esc(monName(M))}</td><td><b>${s.bookings}</b></td><td><b>${s.retail}</b></td><td><b>${s.enq}</b></td></tr>
+      <tr><td>Last month <span class="hint">${cn.lm ? esc(monShort(cn.lm)) : ''}</span></td><td>${cm.lm[0]} ${chg(s.bookings, cm.lm[0])}</td><td>${cm.lm[1]} ${chg(s.retail, cm.lm[1])}</td><td>${cm.lm[2]} ${chg(s.enq, cm.lm[2])}</td></tr>
+      <tr><td>Same month last year</td><td>${cm.ly[0]} ${chg(s.bookings, cm.ly[0])}</td><td>${cm.ly[1]} ${chg(s.retail, cm.ly[1])}</td><td>${cm.ly[2]} ${chg(s.enq, cm.ly[2])}</td></tr>
+      <tr class="sep"><td>Year to date <span class="hint">(from April)</span></td><td><b>${cm.ytd[0]}</b> ${chg(cm.ytd[0], cm.lytd[0])}</td><td><b>${cm.ytd[1]}</b> ${chg(cm.ytd[1], cm.lytd[1])}</td><td><b>${cm.ytd[2]}</b> ${chg(cm.ytd[2], cm.lytd[2])}</td></tr>
+      <tr><td>Same period last year</td><td>${cm.lytd[0]}</td><td>${cm.lytd[1]}</td><td>${cm.lytd[2]}</td></tr></table></div>
+    <div class="card"><h3>Enquiry sources</h3>${src.length ? `<table class="mini"><tr><th>Source</th><th>New</th><th>Booked</th><th title="Of this month's enquiries, booked so far">Converted</th></tr>${src.map(([k, v]) => `<tr><td>${esc(k)}</td><td>${v[0]}</td><td>${v[1]}</td><td>${pct(v[2], v[0])}</td></tr>`).join('')}</table><p class="why">Booked: bookings this month from enquiries of that source. Converted: share of this month's new enquiries already booked.</p>` : '<p class="hint">No enquiries this month.</p>'}</div>
+    <div class="card"><h3>Models</h3>${models.length ? `<table class="mini"><tr><th>Model</th><th>Bookings</th><th>Retail</th><th>Waiting</th></tr>${models.map(m => { const v = s.byModel[m] || [0, 0], g = mt[m] || {};
+      return `<tr><td>${esc(m)}</td><td>${v[0]}${g.Bookings ? ` <span class="hint">of ${g.Bookings}</span>` : ''}</td><td>${v[1]}${g.Retail ? ` <span class="hint">of ${g.Retail}</span>` : ''}</td><td>${pendBy[m] || ''}</td></tr>`; }).join('')}</table>${whole && !Object.keys(mt).length && D.canSetTargets ? '<p class="why">Set the TKM model targets in the Targets tab.</p>' : ''}` : '<p class="hint">No bookings or deliveries this month.</p>'}</div>
+    <div class="card"><h3>Bookings waiting for delivery</h3><div class="kv">${kv('Waiting now', s.pendNow)}${kv('Up to 15 days', s.pendAge[0])}${kv('16 to 30 days', s.pendAge[1])}${kv('31 to 60 days', s.pendAge[2], '', s.pendAge[2] ? 'bad' : '')}${kv('Over 60 days', s.pendAge[3], '', s.pendAge[3] ? 'bad' : '')}
+      ${kv('Cancelled this month', s.cancelled, canc ? pct(s.cancelled, canc) + ' of bookings' : '', s.cancelled ? 'bad' : '')}</div>
+      ${P.length ? `<details class="pl"><summary>Oldest waiting (${P.length})</summary><table class="mini">${P.slice(0, 25).map(x => `<tr><td>${esc(x.Customer)}<br><span class="hint">${esc(x.Model)} · ${esc(x.se)}</span></td><td>${x.days} days<br><span class="hint">${esc(x.chassis)}</span></td></tr>`).join('')}</table></details>` : ''}</div>
+    <div class="card"><h3>Effort</h3><div class="kv">${kv('Follow-ups recorded', s.fuAll)}${kv('Calls and WhatsApps', s.calls)}${kv('Cold calls', s.coldCalls)}${kv('Walk-ins attended', s.walkAtt)}
+      ${kv('Test drives per 10 enquiries', s.enq ? (s.td * 10 / s.enq).toFixed(1) : '–')}${kv('Follow-ups per open enquiry', s.openNow ? (s.fuAll / s.openNow).toFixed(1) : '–')}</div></div>
+    ${T.length ? `<div class="card"><h3>Today's test drives and visits · ${T.length}</h3><table class="mini">${T.map(x => `<tr><td>${esc(x.customer)}<br><span class="hint">${esc(x.model || '')}${x.grade ? ' · ' + esc(x.grade) : ''}</span></td><td>${esc(x.what)}</td><td>${esc(x.se)}</td></tr>`).join('')}</table></div>` : ''}`;
+}
+const scopePending = () => { const names = new Set(scopeRows().map(r => r.name)); return (D.pending || []).filter(x => names.has(x.se)); };
+function trendSvg(T){
+  const W = 640, H = 170, pad = 26, mx = Math.max(1, ...T.flat()) * 1.18, bw = (W - pad * 2) / T.length;
+  return `<svg viewBox="0 0 ${W} ${H + 24}" role="img" aria-label="Bookings and retail for the last six months">` + T.map((x, i) => {
+    const x0 = pad + i * bw + bw * .18, w = bw * .3, hb = x[0] / mx * H, hr = x[1] / mx * H;
+    return `<rect x="${x0}" y="${H - hb}" width="${w}" height="${hb}" rx="3" fill="var(--ink)"/><rect x="${x0 + w + 4}" y="${H - hr}" width="${w}" height="${hr}" rx="3" fill="var(--red)"/>
+      <text x="${x0 + w / 2}" y="${H - hb - 5}" font-size="17" text-anchor="middle" fill="var(--mut)">${x[0] || ''}</text><text x="${x0 + w * 1.5 + 4}" y="${H - hr - 5}" font-size="17" text-anchor="middle" fill="var(--mut)">${x[1] || ''}</text>
+      <text x="${pad + i * bw + bw / 2}" y="${H + 18}" font-size="17" text-anchor="middle" fill="var(--mut)" font-weight="${D.months[i] === M ? 700 : 400}">${monShort(D.months[i])}</text>`; }).join('') + `<line x1="${pad}" x2="${W - pad}" y1="${H}" y2="${H}" stroke="var(--line)"/></svg>`;
+}
+// one row per salesperson (and team subtotals for the SM / owner)
+const COLS = [['Bookings', r => r.bookings, r => r.target && r.target.Bookings], ['Retail', r => r.retail, r => r.target && r.target.Retail], ['Enquiries', r => r.enq], ['Test drives', r => r.td],
+  ['Conversion', r => pct(r.bookings, r.enq)], ['EW', r => pct(r.ew, r.retail)], ['Acc. per car', r => r.retail ? inr(r.acc / r.retail) : '–'], ['On time', r => pct(r.fuOnTime, r.fuDue)],
+  ['Overdue', r => r.overdueNow], ['Rating', r => avg([r.d1[0] + r.d3[0], r.d1[1] + r.d3[1]])], ['Lost', r => r.lost],
+  ['Dealer disc./car', r => r.discCars ? inr((r.discExch + r.discCorp + r.discOther) / r.discCars) : '–'], ['Waiting', r => r.pendNow], ['Follow-ups', r => r.fuAll]];
+function cells(r){ return COLS.map(([, f, tg]) => { const v = f(r), t = tg && tg(r); return `<td${t ? ` class="${v >= t * pace() ? 'hi' : v < t * pace() * .8 ? 'lo' : ''}"` : ''}>${esc(v)}${t ? `<small>of ${t}</small>` : ''}</td>`; }).join(''); }
+function peopleHtml(){
+  const T = teamsOf(), head = `<tr><th>Name</th>${COLS.map(c => `<th>${c[0]}</th>`).join('')}</tr>`;
+  let body = '';
+  if (D.level === 'dealership' && Object.keys(T).length) {
+    Object.keys(T).sort().forEach(t => { body += `<tr class="team click" data-scope="team:${esc(t)}"><td>Team ${esc(t)}</td>${cells(sum(T[t]))}</tr>` + T[t].map(r => `<tr class="click" data-scope="${esc(r.name)}"><td>${esc(r.name)}${r.active ? '' : ' <span class="chip">left</span>'}</td>${cells(r)}</tr>`).join(''); });
+    const rest = D.rows.filter(r => !r.tl); if (rest.length) body += `<tr class="team"><td>Others</td>${cells(sum(rest))}</tr>` + rest.map(r => `<tr class="click" data-scope="${esc(r.name)}"><td>${esc(r.name)}${r.active ? '' : ' <span class="chip">left</span>'}</td>${cells(r)}</tr>`).join('');
+  } else body = D.rows.map(r => `<tr class="click" data-scope="${esc(r.name)}"><td>${esc(r.name)}${r.name === D.me ? ' (me)' : ''}</td>${cells(r)}</tr>`).join('');
+  body += `<tr class="total"><td>${D.level === 'dealership' ? 'Dealership' : 'Team'} total</td>${cells(sum(D.rows))}</tr>`;
+  return `<div class="tools"><button class="btn sm" data-act="xls">⬇ Download Excel</button><span class="hint" style="align-self:center">Tap a name to open their scorecard. Green: on pace for the target; red: well behind.</span></div><div class="tw"><table class="t">${head}${body}</table></div>`;
+}
+function targetsHtml(){
+  const people = D.rows.filter(r => r.active && (r.role === 'SE' || r.role === 'TL' || !r.role));
+  const L = [['Enquiries', 'Enquiries'], ['TestDrives', 'Test drives'], ['Bookings', 'Bookings'], ['Retail', 'Retail'], ['EW', 'EW (cars)'], ['AccAmt', 'Accessories (₹)'], ['TGloss', 'T-Gloss'], ['Insurance', 'Insurance'], ['Finance', 'Finance in-house']];
+  return `<div class="tools"><button class="btn sm" data-act="copy">Copy last month's targets</button><button class="btn sm pri" data-act="saveT">Save targets for ${esc(monName(M))}</button></div>
+    <p class="hint" style="margin:0 0 10px">Targets for each salesperson. Team and dealership targets are the totals of these.</p>
+    <div class="tw"><table class="t" id="tgt"><tr><th>Name</th>${L.map(x => `<th>${x[1]}</th>`).join('')}</tr>${people.map(r => `<tr data-p="${esc(r.name)}"><td>${esc(r.name)}${r.role === 'TL' ? ' <span class="chip">TL</span>' : ''}</td>${L.map(([k]) => `<td><input inputmode="numeric" data-k="${k}" value="${r.target && r.target[k] ? r.target[k] : ''}" aria-label="${esc(r.name)} ${k}"></td>`).join('')}</tr>`).join('')}
+    <tr class="total"><td>Total</td>${L.map(([k]) => `<td>${people.reduce((a, r) => a + (r.target && r.target[k] || 0), 0) || ''}</td>`).join('')}</tr></table></div>
+    <div class="sec">TKM model targets for the dealership</div>
+    <div class="tw"><table class="t" id="mtgt" style="min-width:420px"><tr><th>Model</th><th>Bookings</th><th>Retail</th></tr>${[...new Set(((D.models || []).length ? D.models : MODELS).concat(Object.keys(D.modelTargets || {})))].map(m => { const g = (D.modelTargets || {})[m] || {};
+      return `<tr data-p="Model: ${esc(m)}"><td>${esc(m)}</td><td><input inputmode="numeric" data-k="Bookings" value="${g.Bookings || ''}" aria-label="${esc(m)} bookings"></td><td><input inputmode="numeric" data-k="Retail" value="${g.Retail || ''}" aria-label="${esc(m)} retail"></td></tr>`; }).join('')}</table></div>`;
+}
+
+/* ---------- print: one scorecard, or the review pack (dealership, each team, each person), each on its own page ---------- */
+function printPack(list){
+  const keep = SCOPE, pages = list.map(sc => { SCOPE = sc; return `<section class="ppage"><div class="phead"><b>Planet Toyota, Narnaul · Performance</b><span>${esc(monName(M))}${D.closed ? ' · final figures' : ''}</span></div>
+    <h1>${esc(scopeName())}</h1><div class="pkpi">${(() => { const s = sum(scopeRows()), tg = s.target || {}; return [['Bookings', s.bookings, tg.Bookings], ['Retail', s.retail, tg.Retail], ['New enquiries', s.enq, tg.Enquiries], ['Enquiry to booking', pct(s.bookings, s.enq)]].map(([l, v, t]) => `<div><span>${l}</span><b>${v}${t ? ' / ' + t : ''}</b></div>`).join(''); })()}</div>${scoreHtml()}</section>`; });
+  SCOPE = keep;
+  let box = $('printbox'); if (!box) { box = document.createElement('div'); box.id = 'printbox'; document.body.appendChild(box); }
+  box.innerHTML = pages.join(''); box.querySelectorAll('details').forEach(d => d.open = true);
+  document.body.classList.add('printing'); setTimeout(() => { window.print(); setTimeout(() => { document.body.classList.remove('printing'); box.innerHTML = ''; }, 500); }, 200);
+}
+
+/* ---------- Excel ---------- */
+function loadScript(src){ return new Promise((res, rej) => { if (window.XLSX) return res(); const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('no excel')); document.head.appendChild(s); }); }
+async function xls(){
+  const head = ['Name', 'Team', 'Bookings', 'Booking target', 'Retail', 'Retail target', 'New enquiries', 'Contacted', 'Test drives', 'Home visits', 'Quotations', 'Enquiry to booking %', 'Lost', 'Cancelled',
+    'EW', 'EW %', 'Accessories (Rs)', 'Accessories per car', 'T-Gloss', 'T-Smile', 'Insurance with us', 'Finance in-house', 'Follow-ups due', 'On time', 'On time %', 'Overdue now', 'Open now',
+    'First contact in 24h %', 'CTDMS entered %', 'Day 1 rating', 'Day 3 rating', 'Day 30 rating', 'Rated 1-2', 'Complaints', 'CRE check rating',
+    'Cars (discount)', 'Consumer scheme (Rs)', 'Exchange bonus (Rs)', 'Corporate (Rs)', 'Dealer/other (Rs)', 'Dealer-funded per car', 'Waiting for delivery', 'Waiting over 30 days',
+    'Follow-ups recorded', 'Calls/WhatsApps', 'Cold calls', 'Walk-ins attended', 'Bookings last month', 'Bookings same month last year', 'Bookings year to date', 'Retail year to date'];
+  const n = (a, b) => b ? Math.round(a * 1000 / b) / 10 : '', a1 = p => p[1] ? Math.round(p[0] * 10 / p[1]) / 10 : '';
+  const line = (name, team, r) => [name, team, r.bookings, (r.target || {}).Bookings || '', r.retail, (r.target || {}).Retail || '', r.enq, r.contacted, r.td, r.hv, r.quotes, n(r.bookings, r.enq), r.lost, r.cancelled,
+    r.ew, n(r.ew, r.retail), Math.round(r.acc), r.retail ? Math.round(r.acc / r.retail) : '', r.tgloss, r.tsmile, r.insUs, r.finIn, r.fuDue, r.fuOnTime, n(r.fuOnTime, r.fuDue), r.overdueNow, r.openNow,
+    n(r.fast, r.enq), n(r.ctdms, r.enq), a1(r.d1), a1(r.d3), a1(r.d30), r.low, r.comps, a1(r.chk),
+    r.discCars, r.discCons, r.discExch, r.discCorp, r.discOther, r.discCars ? Math.round((r.discExch + r.discCorp + r.discOther) / r.discCars) : '', r.pendNow, (r.pendAge || [0, 0, 0, 0])[2] + (r.pendAge || [0, 0, 0, 0])[3],
+    r.fuAll, r.calls, r.coldCalls, r.walkAtt, (r.cmp || {lm: [0]}).lm[0], (r.cmp || {ly: [0]}).ly[0], (r.cmp || {ytd: [0, 0]}).ytd[0], (r.cmp || {ytd: [0, 0]}).ytd[1]];
+  const rows = D.rows.map(r => line(r.name, r.tl || '', r)); rows.push(line(D.level === 'dealership' ? 'Dealership total' : 'Total', '', sum(D.rows)));
+  const file = 'Performance ' + M + '.xlsx';
+  const S = sum(D.rows), more = [
+    ['Waiting for delivery', ['File', 'Customer', 'Model', 'Booked on', 'Days waiting', 'Chassis', 'Salesperson'], (D.pending || []).map(x => [x.DealID, x.Customer, x.Model, x.Booked, x.days, x.chassis, x.se])],
+    ['Models', ['Model', 'Bookings', 'Retail', 'Booking target', 'Retail target'], Object.keys(S.byModel).concat(Object.keys(D.modelTargets || {})).filter((v, i, a) => a.indexOf(v) === i).map(m => [m, (S.byModel[m] || [0, 0])[0], (S.byModel[m] || [0, 0])[1], ((D.modelTargets || {})[m] || {}).Bookings || '', ((D.modelTargets || {})[m] || {}).Retail || ''])],
+    ['Sources', ['Salesperson', 'Source', 'New enquiries', 'Bookings this month', 'Converted %'], [].concat(...D.rows.map(r => Object.entries(r.bySrc || {}).map(([k, v]) => [r.name, k, v[0], v[1], n(v[2], v[0])])))]];
+  try { await loadScript(XLSX_JS); const wb = XLSX.utils.book_new(), ws = XLSX.utils.aoa_to_sheet([head].concat(rows)); ws['!cols'] = head.map(h => ({wch: Math.max(10, h.length + 2)})); XLSX.utils.book_append_sheet(wb, ws, monName(M));
+    more.forEach(([nm, hd, rs]) => { const w = XLSX.utils.aoa_to_sheet([hd].concat(rs)); w['!cols'] = hd.map(h => ({wch: Math.max(12, h.length + 2)})); XLSX.utils.book_append_sheet(wb, w, nm); }); XLSX.writeFile(wb, file); }
+  catch (e) { const csv = [head].concat(rows).map(r => r.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(',')).join('\n'); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + csv], {type: 'text/csv'})); a.download = file.replace('.xlsx', '.csv'); a.click(); }
+  toast('Excel file downloaded');
+}
+
+/* ---------- events ---------- */
+$('tabs').onclick = e => { const b = e.target.closest('[data-tab]'); if (!b) return; TAB = b.dataset.tab; render(); window.scrollTo(0, 0); };
+$('bar').onclick = e => {
+  const a = e.target.closest('[data-act]');
+  if (a && a.dataset.act === 'close') { if (a.dataset.sure !== '1') { a.dataset.sure = '1'; a.textContent = 'Tap again to close ' + monName(M); return; } run(async () => { const r = await jsonp('perfClose', {month: M}); toast(monName(M) + ' closed: figures frozen for ' + r.people + ' people'); await load(true); render(); }); return; }
+  if (a && a.dataset.act === 'reopen') { if (a.dataset.sure !== '1') { a.dataset.sure = '1'; a.textContent = 'Tap again to re-open'; return; } run(async () => { await jsonp('perfReopen', {month: M}); toast(monName(M) + ' re-opened: figures are live again'); await load(true); render(); }); return; }
+  if (a && a.dataset.act === 'print') { printPack([SCOPE]); return; }
+  if (a && a.dataset.act === 'pack') { const T = teamsOf(), list = [''].concat(D.level === 'dealership' ? Object.keys(T).sort().map(t => 'team:' + t) : []).concat(D.rows.filter(r => r.enq || r.bookings || r.retail || r.active).map(r => r.name)); printPack(list); return; }
+  const b = e.target.closest('[data-m]'); if (!b || b.disabled) return; const n = +b.dataset.m; M = n ? addM(M, n) : today().slice(0, 7); run(async () => { await load(); render(); }); };
+$('bar').onchange = e => { if (e.target.id === 'scope') { SCOPE = e.target.value; render(); } };
+$('view').onclick = e => {
+  const r = e.target.closest('[data-scope]'); if (r) { SCOPE = r.dataset.scope; TAB = 'score'; render(); window.scrollTo(0, 0); return; }
+  const a = e.target.closest('[data-act]'); if (!a) return;
+  if (a.dataset.act === 'xls') xls();
+  if (a.dataset.act === 'credit') { const card = a.closest('[data-id]'), to = card.querySelector('[data-to]').value, note = card.querySelector('[data-note]').value.trim();
+    run(async () => { const r = await jsonp('perfCreditSave', {id: card.dataset.id, to, note}); toast(r.was === r.credited ? 'Kept with ' + r.credited : 'Now counts for ' + r.credited + ' (was ' + r.was + ')'); await load(true); render(); }); }
+  if (a.dataset.act === 'copy') run(async () => { const prev = CACHE[addM(M, -1)] || await jsonp('perfData', {month: addM(M, -1)}); CACHE[addM(M, -1)] = prev; let n = 0;
+    document.querySelectorAll('#tgt tr[data-p]').forEach(tr => { const p = prev.rows.find(x => x.name === tr.dataset.p); if (p && p.target) { n++; tr.querySelectorAll('input').forEach(i => { i.value = p.target[i.dataset.k] || ''; }); } });
+    toast(n ? 'Copied ' + n + ' people from ' + monName(addM(M, -1)) + '. Check and save.' : 'No targets were set last month'); });
+  if (a.dataset.act === 'saveT') { const rows = [...document.querySelectorAll('#tgt tr[data-p], #mtgt tr[data-p]')].filter(tr => !tr.closest('#mtgt') || [...tr.querySelectorAll('input')].some(i => i.value.trim()) || (D.modelTargets || {})[tr.dataset.p.slice(7)]).map(tr => { const o = {Person: tr.dataset.p}; tr.querySelectorAll('input').forEach(i => o[i.dataset.k] = i.value); return o; });
+    run(async () => { const r = await jsonp('perfTargetSave', {month: M, rows}); toast('Targets saved for ' + monName(M)); await load(true); render(); }); }
+};
+$('refresh').onclick = () => run(async () => { await load(true); render(); toast('Updated'); });
+$('portal').onclick = () => { location.href = PORTAL; };
+
+/* ── Automatic logout, the same in every Planet Toyota app (24 Nov 2026) ──
+   8 am to 8:30 pm: no automatic logout. At 8:30 pm everyone except the Dealer Principal is logged out, and from
+   8:30 pm to 8 am a login lasts only while in use: 15 minutes without a touch logs it out. The portal script checks
+   the same rule, so it holds even when a page is left open. */
+var PT_AUTO = (function () {
+  var NIGHT = 20 * 60 + 30, MORNING = 8 * 60, IDLE = 15 * 60000, last = Date.now();
+  function sess() { try { return JSON.parse(localStorage.getItem('pt_portal') || 'null') || {}; } catch (e) { return {}; } }
+  function exempt(u) { u = u || {}; return /dealer\s*principal|owner/i.test(u.designation || '') || String(u.empId || '').toUpperCase() === 'ADMIN'; }
+  function istMin(ms) { var d = new Date(ms + 5.5 * 3600e3); return d.getUTCHours() * 60 + d.getUTCMinutes(); }
+  function cutoff(at) { var d = new Date(at + 5.5 * 3600e3), day = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) - 5.5 * 3600e3 + NIGHT * 60000; return istMin(at) < NIGHT ? day : day + 864e5; }
+  function due() {
+    var s = sess(), now = Date.now(), m = istMin(now);
+    if (!s.token || exempt(s.user)) return '';
+    if (s.at && now >= cutoff(s.at)) return 'Logged out at 8:30 pm. Please log in again.';
+    if ((m >= NIGHT || m < MORNING) && now - last > IDLE) return 'Logged out after 15 minutes without use (8:30 pm to 8 am).';
+    return '';
+  }
+  function signOut(msg, portalUrl) {   // ends the portal login on this device, then shows the portal login
+    var s = sess();
+    try { localStorage.removeItem('pt_portal'); if (msg) localStorage.setItem('pt_portal_msg', msg); } catch (e) {}
+    var go = function () { location.href = portalUrl; };
+    if (!s.token || !s.api) return go();
+    var t = setTimeout(go, 4000);
+    fetch(s.api + '?payload=' + encodeURIComponent(JSON.stringify({ action: 'logout', token: s.token })) + '&n=' + Date.now()).catch(function () {}).then(function () { clearTimeout(t); go(); });
+  }
+  ['click', 'keydown', 'touchstart', 'scroll', 'input', 'mousemove'].forEach(function (ev) { document.addEventListener(ev, function () { last = Date.now(); }, { capture: true, passive: true }); });
+  return { due: due, signOut: signOut, touch: function () { last = Date.now(); } };
+})();
+function autoOutPerf(){ const why = PT_AUTO.due(); if (why) PT_AUTO.signOut(why, PORTAL); }
+setInterval(autoOutPerf, 20000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) autoOutPerf(); });
+
+/* ---------- start ---------- */
+(async function start(){
+  if (!tok()) { location.replace(PORTAL); return; }
+  try { await load(); $('gate').classList.add('hide'); render(); }
+  catch (e) { if (/expired|log in/i.test(e.message)) { location.replace(PORTAL); return; } gate('Could not open Performance', e.message, true); }
+})();
+</script>
+</body>
+</html>

@@ -250,7 +250,16 @@ table.ax{border-collapse:separate;border-spacing:0;font-size:13px;min-width:100%
 .axsave .btn.ghost{background:transparent;color:#fff;border-color:rgba(255,255,255,.35)}
 .axsave .btn.go{background:#fff;color:#17191E;border-color:#fff}
 .axnote{font-size:13px;color:var(--mut);margin:0 0 10px}
+.linkbtn{display:block;margin:14px auto 0;background:none;border:0;color:inherit;opacity:.75;text-decoration:underline;font:inherit;font-size:14px;padding:8px;cursor:pointer}
+.linkbtn:hover{opacity:1}
+.pwreq{border:1px solid #f0c36d;background:#fff8e6;border-radius:12px;padding:12px 14px;margin:0 0 14px}
+.pwreq h4{margin:0 0 8px;font-size:14px}
+.pwreq .r{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid #f3dca8}
+.pwreq .r:first-of-type{border-top:0}
+.pwreq .r span{flex:1}
+.pwreq .r small{display:block;opacity:.7}
 </style>
+
 </head>
 <body>
 
@@ -273,7 +282,7 @@ table.ax{border-collapse:separate;border-spacing:0;font-size:13px;min-width:100%
       </div>
     </label>
     <button class="btn primary" id="li-btn">Log in</button>
-    <p class="hint">Forgot your password? Ask the admin to reset it.</p>
+    <button type="button" class="linkbtn" data-act="forgot">Forgot password?</button>
   </form>
 </main>
 
@@ -442,7 +451,7 @@ function showChange(forced){
 }
 function enter(r){
   if (r.token) { S.token = r.token; S.at = Date.now(); }
-  S.user = r.user; S.apps = r.apps || [];
+  S.user = r.user; S.apps = fixApps(r.apps || []);
   saveSession();
   if (S.user.mustChange) showChange(true); else showHome();
 }
@@ -485,17 +494,19 @@ const APP_SVG = {
   workshop: '<path d="M14.5 5.5a4 4 0 0 0-5.3 5.3L3.5 16.5 7.5 20.5l5.7-5.7a4 4 0 0 0 5.3-5.3l-2.6 2.6-2.8-.8-.8-2.8z"/>'
 };
 function appIcon(a){
-  const n = String(a.name || '').toLowerCase(), k = /calendar|diary|planner/.test(n) ? 'calendar' : /performance|scorecard|target/.test(n) ? 'performance' : /enquir|follow.?up/.test(n) ? 'enquiry' : /stock/.test(n) ? 'stock' : /bill|invoice/.test(n) ? 'billing' : /purchase/.test(n) ? 'purchase' : /insur/.test(n) ? 'insurance'
+  const n = String(a.name || '').toLowerCase(), k = /calend[ae]r|diary|planner/.test(n) ? 'calendar' : /performance|scorecard|target/.test(n) ? 'performance' : /enquir|follow.?up/.test(n) ? 'enquiry' : /stock/.test(n) ? 'stock' : /bill|invoice/.test(n) ? 'billing' : /purchase/.test(n) ? 'purchase' : /insur/.test(n) ? 'insurance'
     : /quot|qms/.test(n) ? 'quote' : /part|audit/.test(n) ? 'parts' : /hr|payroll|staff|attend/.test(n) ? 'people' : /call|psf|care/.test(n) ? 'calls' : /workshop|service/.test(n) ? 'workshop' : '';
   return k ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${APP_SVG[k]}</svg>` : esc(a.icon || '▫️');
 }
 // The Calendar shows the work from New Vehicle Billing, Enquiries and Customer Calls, so everyone with one of them gets its tile
 // even before the admin adds "Calendar" in Manage staff & apps (29 Nov 2026)
-const CAL_URL = 'https://planettoyota.github.io/calendar/';
-const calApp = () => S.apps.find(a => a.id === 'CALENDAR' || /calendar/i.test(a.name || ''));
+const CAL_URL = 'https://planettoyota.github.io/calender/';   // the GitHub repository is named "calender"
+// An app added as "Calender" (spelling) is the Calendar: one tile, shown as "Calendar" (3 Dec 2026)
+const fixApps = L => L.map(a => /calend[ae]r/i.test(a.name || '') ? Object.assign({}, a, {name: 'Calendar'}) : a);
+const calApp = () => S.apps.find(a => a.id === 'CALENDAR' || a.id === 'CAL' || /calend[ae]r/i.test(a.name || ''));
 const hasWork = () => S.apps.some(a => ['BILLING', 'ENQ', 'CALLS'].includes(a.id) || /enquir|customer\s*call|bill/i.test((a.name || '') + ' ' + (a.url || '')));
 // Performance (SO / TL / dealership scorecards): for the sales team, from their Enquiries or New Vehicle Billing role
-const PERF_URL = 'https://planettoyota.github.io/performance/';
+const PERF_URL = 'https://planettoyota.github.io/main/performance.html';   // kept in the main repository (no separate repository)
 const perfApp = () => S.apps.find(a => a.id === 'PERF' || /performance/i.test(a.name || ''));
 const isSales = () => S.apps.some(a => (a.id === 'ENQ' || a.id === 'BILLING') && /sales|team\s*lead|manager|owner|gm|guest\s*experience|executive|dealer\s*principal/i.test(a.role || ''));
 function myApps(){
@@ -617,13 +628,13 @@ async function loadCcDue(force){
   try { const r = await (await fetch(BILLING_API + '?action=ccDue&payload=' + encodeURIComponent(JSON.stringify({ptk: S.token})) + '&n=' + Date.now())).json(); if (r && r.ok) { CC = r; renderCcDue(); } } catch(e){ ccAt = 0; }
 }
 async function refreshMe(){
-  try { const r = await api('me'); S.user = r.user; S.apps = r.apps || []; saveSession();
+  try { const r = await api('me'); S.user = r.user; S.apps = fixApps(r.apps || []); saveSession();
         if (S.user.mustChange) showChange(true); else if (!$('#v-home').hidden) showHome(); }
   catch(e){ /* offline: keep the saved screen */ }
 }
 
 /* ---------- admin ---------- */
-async function loadAdmin(){ const r = await api('adminData'); A.users = r.users; A.apps = r.apps; renderAdmin(); }
+async function loadAdmin(){ const r = await api('adminData'); A.users = r.users; A.apps = r.apps; A.pwReq = r.pwRequests || []; renderAdmin(); }
 function renderAdmin(){
   document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
   const body = $('#adminBody');
@@ -636,7 +647,7 @@ function renderAdmin(){
       <div class="chips">
         <button data-act="flt" data-f="active" class="${flt==='active'?'on':''}">Active ${on}</button>
         <button data-act="flt" data-f="inactive" class="${flt==='inactive'?'on':''}">Inactive ${A.users.length - on}</button>
-      </div><div id="staffList"></div>`;
+      </div>${pwReqBox()}<div id="staffList"></div>`;
     renderStaff();
   } else if (tab === 'access'){
     renderAccess();
@@ -785,8 +796,70 @@ function credSheet(u, temp, isNew){
     <button class="btn primary" data-act="closeSheet">Done</button>`);
 }
 
+
+/* ---------- forgot password (3 Dec 2026) ---------- */
+let FP = null;   // { id, name, to }
+function pwReqBox(){
+  const L = (A.pwReq || []).map(r => ({ r, u: A.users.find(u => u.empId === r.empId) })).filter(x => x.u);
+  if (!L.length) return '';
+  return `<div class="pwreq"><h4>Forgot password: ${L.length} request${L.length > 1 ? 's' : ''}</h4>${L.map(({r, u}) => `
+    <div class="r"><span><b>${esc(u.name)}</b><small>${u.designation ? esc(u.designation) + ' · ' : ''}asked ${esc(new Date(r.at).toLocaleString('en-IN', {day:'numeric', month:'short', hour:'numeric', minute:'2-digit'}))}</small></span>
+      <button class="btn primary sm" data-act="resetPwd" data-id="${esc(u.empId)}">Reset password</button>
+      <button class="btn sm" data-act="dismissReq" data-id="${esc(u.empId)}">Dismiss</button></div>`).join('')}</div>`;
+}
+function fpCodeSheet(){
+  openSheet(`<h3>Set a new password</h3>
+    <p class="hint" style="margin:0 0 12px">We have emailed a 6-digit code to <b>${esc(FP.to)}</b>. It works for 15 minutes. Check the spam folder if you can't see it.</p>
+    <div id="fpMsg" class="msg" hidden></div>
+    <label>Code from the email<input id="fp-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></label>
+    <label>New password (at least 6 characters)<div class="pw"><input id="fp-new" type="password" autocomplete="new-password"><button type="button" data-act="eye" data-for="fp-new">Show</button></div></label>
+    <label>New password again<div class="pw"><input id="fp-new2" type="password" autocomplete="new-password"><button type="button" data-act="eye" data-for="fp-new2">Show</button></div></label>
+    <button class="btn primary" data-act="fpSave">Save and log in</button>
+    <button class="btn" data-act="fpAgain">Send the code again</button>
+    <button type="button" class="linkbtn" data-act="fpAdmin">No access to this email? Ask the admin instead</button>`);
+}
+function fpSentSheet(){
+  openSheet(`<h3>Request sent</h3>
+    <p class="hint" style="margin:0 0 14px">The admin has been told that <b>${esc(FP.name)}</b> forgot the password. You will get a temporary password from the admin, then you set your own at login.</p>
+    <button class="btn primary" data-act="closeSheet">OK</button>`);
+}
+async function fpAsk(btn, toAdmin){
+  await run(btn, async () => {
+    const r = await api('forgotPassword', { id: FP.id, toAdmin: toAdmin ? 1 : '' });
+    if (r.mode === 'email'){ FP.to = r.to; fpCodeSheet(); } else fpSentSheet();
+  });
+}
+
 /* ---------- actions ---------- */
 const ACT = {
+
+  forgot(){
+    const sel = $('#li-id'), id = sel.value;
+    if (!id){ const m = $('#loginMsg'); m.textContent = 'Select your name in the list first, then tap "Forgot password?"'; m.hidden = false; sel.focus(); return; }
+    FP = { id, name: (sel.options[sel.selectedIndex].text || '').replace(/\s*[(•·–-].*$/, '').trim() };
+    openSheet(`<h3>Forgot password</h3>
+      <p class="hint" style="margin:0 0 14px">For <b>${esc(FP.name)}</b>. If your email is saved in the portal, you get a code by email and set a new password yourself. Otherwise the admin gets your request and gives you a temporary password.</p>
+      <button class="btn primary" data-act="fpGo">Continue</button>
+      <button class="btn" data-act="closeSheet">Cancel</button>`);
+  },
+  fpGo(el){ fpAsk(el, false); },
+  fpAgain(el){ fpAsk(el, false); },
+  fpAdmin(el){ fpAsk(el, true); },
+  fpSave(el){
+    const code = $('#fp-code').value.trim(), a = $('#fp-new').value, b = $('#fp-new2').value, m = $('#fpMsg');
+    const bad = t => { m.textContent = t; m.hidden = false; };
+    if (!/^\d{6}$/.test(code)) return bad('Enter the 6-digit code from the email.');
+    if (a.length < 6) return bad('Password must be at least 6 characters.');
+    if (a !== b) return bad('The two passwords are not the same.');
+    run(el, async () => {
+      try { await api('resetWithCode', { id: FP.id, code, newPassword: a }); }
+      catch(err){ bad(err.message); return; }
+      const r = await api('login', { id: FP.id, password: a, device:(navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || '' });
+      try { localStorage.setItem(KEY + '_who', r.user.empId); } catch(e){}
+      closeSheet(); FP = null; toast('Password changed'); enter(r);
+    });
+  },
+  dismissReq(el){ run(el, async () => { await api('dismissPwRequest', { empId: el.dataset.id }); await loadAdmin(); toast('Request dismissed'); }); },
   eye(el){ const i = $('#' + el.dataset.for); const on = i.type === 'password'; i.type = on ? 'text' : 'password'; el.textContent = on ? 'Hide' : 'Show'; },
   home(){ if (tab === 'access' && !$('#v-admin').hidden && !axLeave()) return; AX.edits = {}; closeSheet(); finAt = 0; enqAt = 0; showHome(); refreshMe(); },
   menu(){
