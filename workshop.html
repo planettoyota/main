@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Planet Toyota - Workshop Receipts</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#17191E">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Receipts">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F3F4F6;--card:#fff;--ink:#17191E;--mut:#6B7079;--line:#E3E5E9;--soft:#EEF0F3;--red:#C8102E;--graphite:#17191E;--graphite-2:#22252C;--silver:#C9CDD3;
+  --ok:#1E7A4C;--okbg:#E3F3EA;--warn:#9A5B06;--warnbg:#FBF0DC;--bad:#B3261E;--badbg:#FBE5E3;--blue:#1D4F91;--bluebg:#E4ECF8;
+  --shadow:0 1px 1px rgba(23,25,30,.04),0 10px 30px -12px rgba(23,25,30,.18);--gut:max(16px,calc(50vw - 560px))}
+@media (prefers-color-scheme:dark){:root{--bg:#0F1114;--card:#181B20;--ink:#F1F2F4;--mut:#9AA0AA;--line:#2A2E35;--soft:#20242A;--graphite:#0B0C0F;--graphite-2:#16181D;
+  --okbg:#14301F;--ok:#5FD08F;--warnbg:#33260F;--warn:#E9B25C;--badbg:#3A1714;--bad:#F08A80;--bluebg:#16243A;--blue:#8DB4EC;--shadow:0 1px 1px rgba(0,0,0,.3),0 14px 34px -14px rgba(0,0,0,.6)}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);overflow-x:hidden}
+body{font:15px/1.45 Manrope,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;font-feature-settings:"tnum" 1;min-height:100dvh}
+h1,h2,h3,h4,p{margin:0}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:inherit}
+.hide{display:none!important}
+:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.band{position:relative;background:radial-gradient(120% 90% at 85% -10%,rgba(255,255,255,.12),rgba(255,255,255,0) 55%),linear-gradient(180deg,var(--graphite-2),var(--graphite));
+  color:#F4F5F7;padding:calc(18px + env(safe-area-inset-top)) var(--gut) 0}
+.band .row1{display:flex;align-items:center;gap:10px}
+.brand{display:flex;align-items:center;gap:10px;font-size:13px;font-weight:600;color:var(--silver);flex:1;min-width:0}
+.brand i{width:22px;height:22px;border-radius:6px;background:var(--red);display:grid;place-items:center;font:800 10px/1 Manrope,sans-serif;color:#fff;font-style:normal}
+.brand span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.iconbtn{border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.06);color:#fff;border-radius:10px;padding:7px 11px;font-size:13px;font-weight:600}
+.queue{display:flex;align-items:flex-end;gap:22px;margin-top:18px;flex-wrap:wrap}
+.queue .big{font-size:52px;font-weight:800;letter-spacing:-.04em;line-height:.95}
+.queue .big small{display:block;font-size:13px;font-weight:500;letter-spacing:0;color:var(--silver);margin-top:8px}
+.queue .split{display:flex;gap:18px;padding-bottom:4px}
+.queue .split div{font-size:13px;color:var(--silver)}
+.queue .split b{display:block;font-size:20px;color:#fff;font-weight:700}
+.tabs{display:flex;gap:4px;margin-top:20px;overflow-x:auto;scrollbar-width:none;position:relative}
+.tabs::-webkit-scrollbar{display:none}
+.tabs::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;background:linear-gradient(90deg,var(--red),rgba(200,16,46,.5) 40%,rgba(200,16,46,0))}
+.tabs button{border:0;background:none;color:var(--silver);padding:10px 12px 12px;font-weight:600;font-size:14px;white-space:nowrap;border-bottom:2px solid transparent;position:relative;z-index:1}
+.tabs button.on{color:#fff;border-bottom-color:#fff}
+.tabs button em{font-style:normal;font-size:12px;background:rgba(255,255,255,.12);border-radius:20px;padding:1px 7px;margin-left:6px}
+.chip{display:inline-block;font-size:12px;font-weight:600;border-radius:20px;padding:2px 9px;background:var(--soft);color:var(--mut);white-space:nowrap}
+.chip.ok{background:var(--okbg);color:var(--ok)}.chip.warn{background:var(--warnbg);color:var(--warn)}.chip.bad{background:var(--badbg);color:var(--bad)}.chip.blue{background:var(--bluebg);color:var(--blue)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-weight:700;text-decoration:none;color:var(--ink)}
+.btn.pri{background:var(--graphite);border-color:var(--graphite);color:#fff}
+.btn.call{background:var(--ok);border-color:var(--ok);color:#fff;flex:1}
+.btn.wa{background:#1FA855;border-color:#1FA855;color:#fff}
+.btn.sm{min-height:36px;padding:0 12px;font-size:14px}
+.btn:disabled{opacity:.5}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--graphite);color:#fff;padding:11px 16px;border-radius:12px;font-weight:600;font-size:14px;z-index:50;max-width:90vw;box-shadow:var(--shadow)}
+#busy{position:fixed;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,transparent,var(--red),transparent);background-size:50% 100%;animation:bz 1s linear infinite;z-index:60}
+@keyframes bz{from{background-position:-50% 0}to{background-position:150% 0}}
+@media (prefers-reduced-motion:reduce){#busy{animation:none;background:var(--red)}}
+#gate{position:fixed;inset:0;z-index:99;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:28px;text-align:center}
+#gate b{font-size:19px}#gate p{color:var(--mut);max-width:320px;margin:8px 0 20px}
+
+.wrap{padding:16px var(--gut) 40px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:var(--shadow)}
+.card h3{font-size:16px;font-weight:800;margin-bottom:12px}
+.tw{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow)}
+table.t{width:100%;border-collapse:collapse;font-size:14px;min-width:820px}
+table.t th{position:sticky;top:0;background:var(--card);text-align:right;font-size:12px;font-weight:700;color:var(--mut);padding:10px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+table.t th:first-child,table.t td:first-child{text-align:left}
+table.t td{padding:10px 10px;border-top:1px solid var(--line);text-align:right;white-space:nowrap}
+table.t tr.click{cursor:pointer}table.t tr.click:hover td{background:var(--soft)}
+table.t tr.team td{background:var(--soft);font-weight:800}
+table.t tr.total td{font-weight:800;border-top:2px solid var(--ink)}
+table.t td small{display:block;color:var(--mut);font-size:12px;font-weight:600}
+table.t .lo{color:var(--bad);font-weight:700}table.t .hi{color:var(--ok);font-weight:700}
+table.t input{width:86px;min-height:36px;border:1px solid var(--line);border-radius:8px;background:var(--card);padding:0 8px;text-align:right}
+
+.wrap{padding:16px var(--gut) 40px;max-width:100%}
+.sec{font-size:13px;font-weight:700;color:var(--mut);margin:20px 2px 10px}
+.hint{font-size:13px;color:var(--mut)}
+.empty{background:var(--card);border:1px dashed var(--line);border-radius:14px;padding:24px;text-align:center;color:var(--mut)}
+label.f{display:block;font-size:13px;font-weight:600;color:var(--mut);margin-bottom:10px}
+label.f input,label.f select,label.f textarea,.in{display:block;width:100%;margin-top:4px;min-height:46px;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:0 12px;font-size:16px;color:var(--ink)}
+label.f textarea{padding:10px 12px;min-height:64px;resize:vertical}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:0 10px}
+@media (max-width:560px){.g3{grid-template-columns:1fr 1fr}}
+.search{display:flex;gap:8px}.search .in{margin:0;flex:1}
+.res{margin-top:8px;display:grid;gap:6px}
+.bl{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--card)}
+.bl .m{flex:1;min-width:0}.bl .m b{display:block}.bl .m span{font-size:13px;color:var(--mut)}
+.bl .a{text-align:right;font-weight:800;white-space:nowrap}.bl .a small{display:block;font-size:12px;color:var(--mut);font-weight:600}
+.bl input{width:110px;min-height:42px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:0 10px;text-align:right;font-size:16px;font-weight:700}
+.x{border:0;background:none;color:var(--mut);font-size:20px;line-height:1;padding:6px}
+.pl{display:grid;grid-template-columns:120px 1fr 1.3fr 32px;gap:8px;align-items:center;margin-bottom:8px}
+.pl select,.pl input{min-height:46px;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:0 10px;font-size:16px;width:100%;color:var(--ink)}
+@media (max-width:560px){.pl{grid-template-columns:96px 1fr 32px}.pl .ref{grid-column:1/3}}
+.sum{display:grid;gap:4px;font-size:15px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.sum div{display:flex;justify-content:space-between}.sum b{font-weight:800}.sum .bad{color:var(--bad)}.sum .ok{color:var(--ok)}
+.foot{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.rc{display:grid;gap:10px}
+.rcp{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;box-shadow:var(--shadow)}
+.rcp.void{opacity:.6}.rcp.void .tot{text-decoration:line-through}
+.rcp .h{display:flex;justify-content:space-between;gap:10px}.rcp .h b{font-size:15px}.rcp .tot{font-weight:800;font-size:17px;white-space:nowrap}
+.rcp .d{font-size:13px;color:var(--mut);margin-top:4px}.rcp .ln{font-size:14px;margin-top:6px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}.tile span{display:block;font-size:12px;color:var(--mut);font-weight:600}.tile b{font-size:19px;font-weight:800}
+.warnbox{background:var(--warnbg);color:var(--warn);border-radius:12px;padding:10px 12px;font-size:14px;font-weight:600;margin-bottom:12px}
+.okbox{background:var(--okbg);color:var(--ok);border-radius:12px;padding:10px 12px;font-size:14px;font-weight:600}
+.ppl{display:grid;gap:12px}@media (min-width:900px){.ppl{grid-template-columns:1fr 1fr}}
+.done{font-size:14px;margin-top:8px}
+#print{display:none}
+@media print{body>*:not(#print){display:none!important}#print{display:block}@page{size:A5;margin:8mm}}
+.slip{font:11pt/1.35 Arial,sans-serif;color:#000}.slip h1{font-size:15pt;text-align:center;margin:0}.slip .c{text-align:center}.slip table{width:100%;border-collapse:collapse;margin-top:6px}
+.slip td,.slip th{border:1px solid #000;padding:3px 5px;font-size:10pt;text-align:left}.slip .r{text-align:right}
+</style>
+</head>
+<body>
+<div id="busy" class="hide"></div>
+<div id="gate"><b>Opening Workshop Receipts…</b></div>
+<header class="band">
+  <div class="row1"><div class="brand"><i>PT</i><span id="who">Workshop Receipts</span></div><button class="iconbtn" id="portal">Portal</button></div>
+  <div class="queue"><div class="big" id="bigTot">₹0<small>received today</small></div><div class="split" id="bigSplit"></div></div>
+  <nav class="tabs" id="tabs"></nav>
+</header>
+<main class="wrap" id="view"></main>
+<div id="print"></div>
+<div id="toast" class="hide" role="status"></div>
+<script>
+'use strict';
+const API = 'https://script.google.com/macros/s/AKfycbz3MvKjzVyJamzVwKYPX-Bxi2EWxm6tmZpT5zjQCP_GKc-Kao6gzJOskOZGh40IWdAbjw/exec';   // Workshop Receipts Apps Script web app
+const PORTAL = 'https://planettoyota.github.io/main/';
+const APP_VERSION = '7 Dec 2026 (1)';
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num = v => { const n = Number(String(v == null ? '' : v).replace(/[,₹\s]/g, '')); return isFinite(n) ? n : 0; };
+const r2 = n => Math.round(n * 100) / 100;
+const inr = v => { const n = r2(num(v)); return n.toLocaleString('en-IN', {maximumFractionDigits: 2}); };
+const rs = v => '₹' + inr(v);
+const today = () => new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 10);
+const fd = s => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s || ''); return m ? m[3] + '-' + ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+m[2] - 1] + '-' + m[1] : (s || ''); };
+const NEEDS_REF = {UPI: '12-digit UPI ref / UTR', NEFT: 'UTR number', RTGS: 'UTR number', Card: 'Approval code', Cheque: 'Cheque number'};
+
+/* ---------- server ---------- */
+function sess(){ try { return JSON.parse(localStorage.getItem('pt_portal') || 'null') || {}; } catch (e) { return {}; } }
+const tok = () => sess().token || '';
+function jsonp(action, data){
+  return new Promise((res, rej) => {
+    const cb = 'cb' + Date.now() + Math.floor(Math.random() * 1e6), s = document.createElement('script');
+    const done = () => { clearTimeout(t); delete window[cb]; s.remove(); };
+    const t = setTimeout(() => { done(); rej(new Error('The server did not respond. Check the internet and try again.')); }, 60000);
+    window[cb] = r => { done(); if (r && r.ok) res(r); else rej(new Error(r && r.error === 'Unknown action' ? 'The Workshop Receipts script is older than this page. Ask the admin to deploy the latest script.' : (r && r.error) || 'Error')); };
+    s.onerror = () => { done(); rej(new Error('No connection to the server. Check the internet and try again.')); };
+    s.src = API + '?action=' + action + '&callback=' + cb + '&n=' + Date.now() + '&payload=' + encodeURIComponent(JSON.stringify(Object.assign({ptk: tok()}, data || {})));
+    document.body.appendChild(s);
+  });
+}
+let busyN = 0;
+async function run(fn){ busyN++; $('busy').classList.remove('hide'); try { return await fn(); } catch (e) { toast(e.message, 7000); } finally { if (!--busyN) $('busy').classList.add('hide'); } }
+let tt; function toast(m, ms = 2600){ const t = $('toast'); t.textContent = m; t.classList.remove('hide'); clearTimeout(tt); tt = setTimeout(() => t.classList.add('hide'), ms); }
+function gate(title, msg, retry){ const g = $('gate'); g.classList.remove('hide'); g.innerHTML = `<b>${esc(title)}</b><p>${esc(msg)}</p>` + (retry ? '<button class="btn pri" onclick="location.reload()">Try again</button><br>' : '') + `<button class="btn" style="margin-top:8px" onclick="location.href='${PORTAL}'">Back to the portal</button>`; }
+
+/* ---------- state ---------- */
+let ME = {}, TAB = 'new', DAY = null, DAYD = today();
+let F = null;   // the receipt being made: {bills: [{...bill, pay, isNew}], pays: [{Mode, Amount, Ref}], credit, note, edited}
+const newF = () => ({bills: [], pays: [{Mode: 'Cash', Amount: '', Ref: ''}], credit: '', note: '', edited: false, found: []});
+const boss = () => ME.role === 'OWNER' || ME.role === 'MANAGER';
+const TABS = () => [['new', 'New receipt'], ['day', ME.role === 'ADVISOR' ? 'My day' : 'Day'], ['due', 'Balance due']]
+  .concat(boss() ? [['close', 'Close day']] : []).concat(ME.role !== 'ADVISOR' ? [['rep', 'Accounts report']] : []);
+
+function head(){
+  $('tabs').innerHTML = TABS().map(([k, l]) => `<button class="${k === TAB ? 'on' : ''}" data-tab="${k}">${l}</button>`).join('');
+  const s = DAY && DAY.date === today() ? (ME.role === 'ADVISOR' ? (DAY.people[0] || {sums: DAY.total}).sums : DAY.total) : null;
+  $('bigTot').innerHTML = (s ? rs(s.total) : '₹0') + `<small>${ME.role === 'ADVISOR' ? 'received by you today' : 'received today'}</small>`;
+  $('bigSplit').innerHTML = s ? ['Cash', 'UPI', 'NEFT', 'RTGS', 'Card', 'Cheque'].filter(m => s[m]).map(m => `<div>${m}<b>${rs(s[m])}</b></div>`).join('') : '';
+}
+async function loadDay(d){ DAY = await jsonp('day', {date: d || today()}); DAYD = DAY.date; }
+
+/* ---------- new receipt ---------- */
+function alloc(){   // fill the bills in order with the money paid, unless amounts were typed by hand
+  const total = r2(F.pays.reduce((a, p) => a + num(p.Amount), 0));
+  if (!F.edited) { let left = total; F.bills.forEach(b => { const x = r2(Math.min(b.Balance, Math.max(0, left))); b.pay = x ? String(x) : ''; left = r2(left - x); }); }
+  const given = r2(F.bills.reduce((a, b) => a + num(b.pay), 0)), bal = r2(F.bills.reduce((a, b) => a + b.Balance, 0));
+  return {total, given, bal, after: r2(bal - given), extra: r2(total - given)};
+}
+function vNew(){
+  if (!F) F = newF();
+  const a = alloc(), anyNew = F.bills.some(b => b.isNew), needWhy = anyNew && a.after > 0.009;
+  return `<div class="card"><h3>1. Bills</h3>
+    <div class="search"><input class="in" id="q" placeholder="Search bill no., vehicle no. or mobile" autocomplete="off"><button class="btn" data-act="find">Search</button></div>
+    <div class="res">${F.found.map((b, i) => `<div class="bl"><div class="m"><b>${esc(b.BillNo)} · ${esc(b.RegNo)}</b><span>${esc(b.Customer)} · ${fd(b.BillDate)} · bill ${rs(b.Amount)}</span></div><div class="a">${rs(b.Balance)}<small>balance</small></div><button class="btn sm" data-act="pick" data-i="${i}">Add</button></div>`).join('')}</div>
+    ${F.bills.length ? '<div class="sec">In this receipt</div>' : ''}
+    <div class="res">${F.bills.map((b, i) => `<div class="bl"><div class="m"><b>${esc(b.BillNo)}${b.isNew ? ' <span class="chip blue">new</span>' : ''}</b><span>${esc(b.RegNo)} · ${esc(b.Customer)} · bill ${rs(b.Amount)}${b.isNew ? '' : ' · balance ' + rs(b.Balance)}</span></div>
+      <input inputmode="decimal" aria-label="Paying now for ${esc(b.BillNo)}" data-pay="${i}" value="${esc(b.pay)}" placeholder="0"><button class="x" data-act="unbill" data-i="${i}" aria-label="Remove bill">×</button></div>`).join('')}</div>
+    <details id="nb" style="margin-top:12px" ${F.bills.length ? '' : 'open'}><summary class="btn sm" style="list-style:none">+ New bill from DMS</summary>
+      <div style="margin-top:12px"><div class="g2"><label class="f">Bill no.<input id="nbNo" autocapitalize="characters"></label><label class="f">Bill amount (₹)<input id="nbAmt" inputmode="decimal"></label></div>
+      <div class="g3"><label class="f">Vehicle no.<input id="nbReg" autocapitalize="characters"></label><label class="f">Customer name<input id="nbCus"></label><label class="f">Mobile<input id="nbMob" inputmode="numeric" maxlength="10"></label></div>
+      <div class="g2"><label class="f">Bill type<select id="nbType">${(ME.types || ['General Repair']).map(t => `<option>${t}</option>`).join('')}</select></label><label class="f">Bill date<input id="nbDate" type="date" value="${today()}" max="${today()}"></label></div>
+      <button class="btn" data-act="addNew">Add this bill</button></div></details></div>
+  <div class="card" style="margin-top:12px"><h3>2. Payment</h3>
+    ${F.pays.map((p, i) => `<div class="pl"><select data-pm="${i}" aria-label="Mode">${ME.modes.map(m => `<option${m === p.Mode ? ' selected' : ''}>${m}</option>`).join('')}</select>
+      <input data-pa="${i}" inputmode="decimal" placeholder="Amount" value="${esc(p.Amount)}" aria-label="Amount">
+      <input class="ref" data-pr="${i}" placeholder="${p.Mode === 'Cash' ? 'No reference for cash' : NEEDS_REF[p.Mode]}" value="${esc(p.Ref)}" ${p.Mode === 'Cash' ? 'disabled' : ''} aria-label="Reference" autocapitalize="characters">
+      <button class="x" data-act="unpay" data-i="${i}" aria-label="Remove line">×</button></div>`).join('')}
+    <button class="btn sm" data-act="addPay">+ Another payment mode</button>
+    <div class="sum"><div><span>Bills balance</span><b>${rs(a.bal)}</b></div><div><span>Received now</span><b>${rs(a.total)}</b></div>
+      ${Math.abs(a.extra) > 0.009 ? `<div class="bad"><span>${a.extra > 0 ? 'More than the bills balance' : 'Amounts against bills are more than received'}</span><b>${rs(Math.abs(a.extra))}</b></div>` : ''}
+      <div class="${a.after > 0.009 ? 'bad' : 'ok'}"><span>Balance left on these bills</span><b>${rs(a.after)}</b></div></div>
+    ${needWhy ? `<label class="f" style="margin-top:12px">Why is the balance left? (required)<input id="credit" value="${esc(F.credit)}" placeholder="e.g. credit approved by manager / balance tomorrow"></label>` : ''}
+    <label class="f" style="margin-top:6px">Note (optional)<input id="note" value="${esc(F.note)}"></label>
+    <div class="foot"><button class="btn pri" data-act="save" style="flex:1">${a.total ? 'Save receipt of ' + rs(a.total) : 'Save bill without payment'}</button><button class="btn" data-act="clear">Clear</button></div></div>`;
+}
+function readNew(){
+  if (!F) return;
+  document.querySelectorAll('[data-pay]').forEach(el => { const b = F.bills[+el.dataset.pay]; if (b.pay !== el.value) { b.pay = el.value; F.edited = true; } });
+  document.querySelectorAll('[data-pa]').forEach(el => { F.pays[+el.dataset.pa].Amount = el.value; });
+  document.querySelectorAll('[data-pr]').forEach(el => { F.pays[+el.dataset.pr].Ref = el.value.trim(); });
+  if ($('credit')) F.credit = $('credit').value; if ($('note')) F.note = $('note').value;
+}
+function showReceipt(r){
+  F = null;
+  $('view').innerHTML = `<div class="okbox">Receipt ${esc(r.RcptNo)} saved · ${rs(r.Total)}</div>${rcpCard(r, true)}<div class="foot"><button class="btn pri" data-act="newOne">New receipt</button></div>`;
+}
+function rcpCard(r, actions){
+  const wa = r.Mobile ? `https://wa.me/91${r.Mobile}?text=${encodeURIComponent(waText(r))}` : '';
+  return `<div class="rcp ${r.VoidAt ? 'void' : ''}"><div class="h"><div><b>${esc(r.RcptNo)}</b> <span class="hint">${esc(r.At.slice(11))} · ${esc(r.By)}</span>${r.VoidAt ? ' <span class="chip bad">Cancelled</span>' : ''}</div><div class="tot">${rs(r.Total)}</div></div>
+    <div class="d">${esc(r.Customer)} ${r.RegNo ? '· ' + esc(r.RegNo) : ''} ${r.Mobile ? '· ' + esc(r.Mobile) : ''}</div>
+    <div class="ln">${r.pays.map(p => `<span class="chip">${esc(p.Mode)} ${rs(p.Amount)}${p.Ref ? ' · ' + esc(p.Ref) : ''}</span>`).join(' ')}</div>
+    <div class="ln hint">Bills: ${r.alloc.map(a => esc(a.BillNo) + ' ' + rs(a.Amount) + (a.Balance > 0.009 ? ' (balance ' + rs(a.Balance) + ')' : '')).join(', ')}</div>
+    ${r.VoidAt ? `<div class="ln hint">Cancelled by ${esc(r.VoidBy)}: ${esc(r.VoidReason)}</div>` : ''}
+    ${actions && !r.VoidAt ? `<div class="foot">${wa ? `<a class="btn sm wa" href="${wa}" target="_blank" rel="noopener">Send on WhatsApp</a>` : ''}<button class="btn sm" data-act="print" data-r="${esc(r.RcptNo)}">Print</button>${canVoid(r) ? `<button class="btn sm" data-act="void" data-r="${esc(r.RcptNo)}">Cancel receipt</button>` : ''}</div>` : ''}</div>`;
+}
+const canVoid = r => !r.VoidAt && (ME.role === 'OWNER' || ME.role === 'MANAGER' || (ME.role === 'ADVISOR' && r.By === ME.me && r.Date === today()));
+const waText = r => `Planet Toyota Workshop, Narnaul\nReceipt ${r.RcptNo} dated ${fd(r.Date)}\nReceived ${rs(r.Total)} (${r.pays.map(p => p.Mode + ' ' + rs(p.Amount)).join(' + ')})\nAgainst bill ${r.alloc.map(a => a.BillNo).join(', ')}${r.RegNo ? '\nVehicle ' + r.RegNo : ''}\nThank you.`;
+function printRcpt(r){
+  $('print').innerHTML = `<div class="slip"><h1>PLANET TOYOTA</h1><div class="c">Sanghi Autoplex Pvt. Ltd. · Workshop, Narnaul</div><div class="c"><b>PAYMENT RECEIPT</b></div>
+    <table><tr><td>Receipt no.</td><td><b>${esc(r.RcptNo)}</b></td><td>Date</td><td>${fd(r.Date)} ${esc(r.At.slice(11))}</td></tr>
+    <tr><td>Customer</td><td colspan="3">${esc(r.Customer)}</td></tr><tr><td>Vehicle no.</td><td>${esc(r.RegNo)}</td><td>Mobile</td><td>${esc(r.Mobile)}</td></tr></table>
+    <table><tr><th>Bill no.</th><th class="r">Bill amount</th><th class="r">Received</th><th class="r">Balance</th></tr>${r.alloc.map(a => `<tr><td>${esc(a.BillNo)}</td><td class="r">${inr(a.BillAmount)}</td><td class="r">${inr(a.Amount)}</td><td class="r">${inr(a.Balance)}</td></tr>`).join('')}</table>
+    <table><tr><th>Mode</th><th>Reference</th><th class="r">Amount</th></tr>${r.pays.map(p => `<tr><td>${esc(p.Mode)}</td><td>${esc(p.Ref)}</td><td class="r">${inr(p.Amount)}</td></tr>`).join('')}<tr><td colspan="2"><b>Total received</b></td><td class="r"><b>${inr(r.Total)}</b></td></tr></table>
+    <p style="margin-top:22px;display:flex;justify-content:space-between"><span>Customer signature</span><span>Received by: ${esc(r.By)}</span></p></div>`;
+  window.print();
+}
+
+/* ---------- day ---------- */
+function vDay(){
+  if (!DAY) return '<div class="empty">Loading…</div>';
+  const t = ME.role === 'ADVISOR' ? (DAY.people[0] || {sums: DAY.total}).sums : DAY.total;
+  return `<div class="bar" style="display:flex;gap:8px;align-items:center;margin-bottom:12px"><h3 style="flex:1">Receipts on ${fd(DAY.date)}</h3><input type="date" class="in" style="width:auto;margin:0" id="dayD" value="${DAY.date}" max="${today()}"></div>
+    <div class="tiles">${['total', 'Cash', 'UPI', 'NEFT', 'RTGS', 'Card', 'Cheque'].filter(m => m === 'total' || t[m]).map(m => `<div class="tile"><span>${m === 'total' ? 'Total (' + t.n + ' receipts)' : m}</span><b>${rs(t[m])}</b></div>`).join('')}</div>
+    ${DAY.people.length && ME.role !== 'ADVISOR' ? `<div class="sec">By person</div><div class="tiles">${DAY.people.map(p => `<div class="tile"><span>${esc(p.name)} ${p.close ? '· closed' : ''}</span><b>${rs(p.sums.total)}</b></div>`).join('')}</div>` : ''}
+    ${ME.role === 'ADVISOR' && DAY.people[0] && DAY.people[0].close ? `<div class="okbox" style="margin-top:12px">Your day is closed by ${esc(DAY.people[0].close.ClosedBy)}: cash ${rs(DAY.people[0].close.CashCounted)} handed over.</div>` : ''}
+    <div class="sec">Receipts</div><div class="rc">${DAY.receipts.length ? DAY.receipts.map(r => rcpCard(r, true)).join('') : '<div class="empty">No receipts on this day.</div>'}</div>
+    ${DAY.newBills.filter(b => b.Balance > 0.009).length ? `<div class="sec">Bills entered with balance left</div><div class="res">${DAY.newBills.filter(b => b.Balance > 0.009).map(billRow).join('')}</div>` : ''}`;
+}
+const billRow = b => `<div class="bl"><div class="m"><b>${esc(b.BillNo)} · ${esc(b.RegNo)}</b><span>${esc(b.Customer)} ${b.Mobile ? '· ' + esc(b.Mobile) : ''} · ${fd(b.BillDate)} · ${esc(b.Advisor)}${b.CreditNote ? ' · ' + esc(b.CreditNote) : ''}</span></div><div class="a">${rs(b.Balance)}<small>of ${rs(b.Amount)}</small></div></div>`;
+
+/* ---------- balance due ---------- */
+let DUE = null;
+function vDue(){
+  if (!DUE) return '<div class="empty">Loading…</div>';
+  return `<div class="tiles"><div class="tile"><span>Bills with balance</span><b>${DUE.bills.length}</b></div><div class="tile"><span>Total balance</span><b>${rs(DUE.total)}</b></div></div>
+    <p class="hint" style="margin:10px 2px">To collect a balance, open <b>New receipt</b>, search the bill and add the payment.</p>
+    <div class="res">${DUE.bills.length ? DUE.bills.map(billRow).join('') : '<div class="empty">No balance due.</div>'}</div>`;
+}
+
+/* ---------- close day (manager / owner) ---------- */
+function vClose(){
+  if (!DAY) return '<div class="empty">Loading…</div>';
+  return `<div style="display:flex;gap:8px;align-items:center;margin-bottom:12px"><h3 style="flex:1">Close day: ${fd(DAY.date)}</h3><input type="date" class="in" style="width:auto;margin:0" id="dayD" value="${DAY.date}" max="${today()}"></div>
+    <p class="hint" style="margin-bottom:12px">Count each person's cash, enter it and close. Their receipts for the day are then locked.</p>
+    <div class="ppl">${DAY.people.length ? DAY.people.map((p, i) => { const s = p.sums, c = p.close;
+      return `<div class="card"><h3>${esc(p.name)} <span class="chip ${c ? 'ok' : 'warn'}">${c ? 'Closed' : 'Open'}</span></h3>
+        <div class="tiles">${['Cash', 'UPI', 'NEFT', 'RTGS', 'Card', 'Cheque'].filter(m => s[m]).map(m => `<div class="tile"><span>${m}</span><b>${rs(s[m])}</b></div>`).join('') || '<div class="hint">No payments</div>'}</div>
+        ${c ? `<div class="done">Cash counted <b>${rs(c.CashCounted)}</b>${num(c.CashDiff) ? ` · <span style="color:var(--bad)">${num(c.CashDiff) < 0 ? 'short' : 'extra'} ${rs(Math.abs(num(c.CashDiff)))}</span>` : ''} · closed by ${esc(c.ClosedBy)} at ${esc(c.ClosedAt.slice(11))}${c.Note ? '<br>' + esc(c.Note) : ''}</div>
+          <div class="foot"><button class="btn sm" data-act="reopen" data-p="${esc(p.name)}">Reopen</button></div>`
+        : `<div class="g2" style="margin-top:12px"><label class="f">Cash counted (₹)<input data-cc="${i}" inputmode="decimal" placeholder="${inr(s.Cash)}"></label><label class="f">Note<input data-cn="${i}" placeholder="needed if cash differs"></label></div>
+          <button class="btn pri" data-act="close" data-i="${i}" data-p="${esc(p.name)}">Close ${esc(p.name.split(' ')[0])}'s day</button>`}</div>`; }).join('') : '<div class="empty">No receipts on this day.</div>'}</div>`;
+}
+
+/* ---------- accounts report ---------- */
+let REP = null, RF = today(), RT = today();
+function vRep(){
+  const R = REP;
+  return `<div class="card"><div class="g3"><label class="f">From<input type="date" id="rF" value="${RF}" max="${today()}"></label><label class="f">To<input type="date" id="rT" value="${RT}" max="${today()}"></label>
+    <div style="display:flex;align-items:flex-end;gap:8px;margin-bottom:10px"><button class="btn pri" data-act="rep" style="flex:1">Show</button></div></div></div>
+    ${!R ? '' : `${R.notClosed.length ? `<div class="warnbox" style="margin-top:12px">Day not closed yet: ${R.notClosed.map(x => esc(x.Person) + ' (' + fd(x.Date) + ')').join(', ')}</div>` : '<div class="okbox" style="margin-top:12px">All days in this range are closed by the manager.</div>'}
+    <div class="sec">Totals ${fd(R.from)}${R.to !== R.from ? ' to ' + fd(R.to) : ''}</div>
+    <div class="tiles">${['total', 'Cash', 'UPI', 'NEFT', 'RTGS', 'Card', 'Cheque'].map(m => `<div class="tile"><span>${m === 'total' ? 'Total' : m}</span><b>${rs(R.total[m])}</b></div>`).join('')}</div>
+    ${R.closes.some(c => num(c.CashDiff)) ? `<div class="sec">Cash differences</div><div class="res">${R.closes.filter(c => num(c.CashDiff) && !c.ReopenedAt).map(c => `<div class="bl"><div class="m"><b>${esc(c.Person)} · ${fd(c.Date)}</b><span>${esc(c.Note)}</span></div><div class="a" style="color:var(--bad)">${num(c.CashDiff) < 0 ? 'short ' : 'extra '}${rs(Math.abs(num(c.CashDiff)))}</div></div>`).join('')}</div>` : ''}
+    <div class="foot"><button class="btn" data-act="xls">Download Excel</button></div>
+    <div class="sec">Payments (match these with the bank statement and cash book)</div>
+    <div class="tw"><table class="t"><thead><tr><th>Date</th><th>Receipt</th><th>By</th><th>Customer</th><th>Vehicle</th><th>Mode</th><th>Reference / UTR</th><th>Amount</th></tr></thead><tbody>
+      ${R.lines.map(l => `<tr${l.Status ? ' style="opacity:.5;text-decoration:line-through"' : ''}><td>${fd(l.Date)}</td><td>${esc(l.RcptNo)}</td><td>${esc(l.By)}</td><td>${esc(l.Customer)}</td><td>${esc(l.RegNo)}</td><td>${esc(l.Mode)}</td><td>${esc(l.Ref)}</td><td>${inr(l.Amount)}</td></tr>`).join('') || '<tr><td colspan="8">No payments</td></tr>'}</tbody></table></div>
+    <div class="sec">Bill-wise</div>
+    <div class="tw"><table class="t"><thead><tr><th>Date</th><th>Receipt</th><th>Bill no.</th><th>Bill date</th><th>Vehicle</th><th>Customer</th><th>Bill amount</th><th>Received</th><th>Modes</th></tr></thead><tbody>
+      ${R.rows.map(x => `<tr${x.Status ? ' style="opacity:.5;text-decoration:line-through"' : ''}><td>${fd(x.Date)}</td><td>${esc(x.RcptNo)}</td><td>${esc(x.BillNo)}</td><td>${fd(x.BillDate)}</td><td>${esc(x.RegNo)}</td><td>${esc(x.Customer)}</td><td>${inr(x.BillAmount)}</td><td>${inr(x.Received)}</td><td style="text-align:left">${esc(x.Modes)}</td></tr>`).join('') || '<tr><td colspan="9">No bills</td></tr>'}</tbody></table></div>`}`;
+}
+async function xls(){
+  const R = REP; if (!R) return;
+  await new Promise((res, rej) => { if (window.XLSX) return res(); const s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'; s.onload = res; s.onerror = () => rej(new Error('Could not load the Excel maker. Check the internet.')); document.head.appendChild(s); });
+  const wb = XLSX.utils.book_new(), add = (name, rows) => XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), name);
+  add('Payments', R.lines.map(l => ({Date: l.Date, Receipt: l.RcptNo, By: l.By, Customer: l.Customer, Vehicle: l.RegNo, Mode: l.Mode, 'Reference / UTR': l.Ref, Amount: l.Amount, Status: l.Status})));
+  add('Bill-wise', R.rows.map(x => ({Date: x.Date, Receipt: x.RcptNo, 'Bill no.': x.BillNo, 'Bill date': x.BillDate, Vehicle: x.RegNo, Customer: x.Customer, 'Bill amount': x.BillAmount, Received: x.Received, Modes: x.Modes, Status: x.Status})));
+  add('Day close', R.closes.map(c => ({Date: c.Date, Person: c.Person, 'Cash (receipts)': num(c.Cash), 'Cash counted': num(c.CashCounted), Difference: num(c.CashDiff), UPI: num(c.UPI), NEFT: num(c.NEFT), RTGS: num(c.RTGS), Card: num(c.Card), Cheque: num(c.Cheque), Note: c.Note, 'Closed by': c.ClosedBy, Reopened: c.ReopenedAt ? 'Yes: ' + c.ReopenReason : ''})));
+  XLSX.writeFile(wb, 'Workshop receipts ' + R.from + (R.to !== R.from ? ' to ' + R.to : '') + '.xlsx');
+}
+
+/* ---------- render and events ---------- */
+async function render(){
+  head();
+  const v = $('view');
+  if (TAB === 'new') v.innerHTML = vNew();
+  else if (TAB === 'day') v.innerHTML = vDay();
+  else if (TAB === 'due') v.innerHTML = vDue();
+  else if (TAB === 'close') v.innerHTML = vClose();
+  else if (TAB === 'rep') v.innerHTML = vRep();
+}
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-tab]');
+  if (t) { readNew(); TAB = t.dataset.tab; render(); refresh(); return; }
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  const act = b.dataset.act; readNew();
+  if (act === 'find') return find();
+  if (act === 'pick') { const x = F.found[+b.dataset.i]; if (!F.bills.some(y => y.BillNo === x.BillNo)) F.bills.push(Object.assign({}, x, {pay: ''})); F.found = []; F.edited = false; return render(); }
+  if (act === 'unbill') { F.bills.splice(+b.dataset.i, 1); F.edited = false; return render(); }
+  if (act === 'addNew') return addNew();
+  if (act === 'addPay') { F.pays.push({Mode: 'UPI', Amount: '', Ref: ''}); return render(); }
+  if (act === 'unpay') { F.pays.splice(+b.dataset.i, 1); if (!F.pays.length) F.pays.push({Mode: 'Cash', Amount: '', Ref: ''}); return render(); }
+  if (act === 'clear') { if (confirm('Clear this receipt?')) { F = newF(); render(); } return; }
+  if (act === 'save') return save();
+  if (act === 'newOne') { F = newF(); TAB = 'new'; return render(); }
+  if (act === 'print') { const r = findRcpt(b.dataset.r); if (r) printRcpt(r); return; }
+  if (act === 'void') return voidR(b.dataset.r);
+  if (act === 'close') return closeP(+b.dataset.i, b.dataset.p);
+  if (act === 'reopen') return reopenP(b.dataset.p);
+  if (act === 'rep') { RF = $('rF').value || today(); RT = $('rT').value || RF; return run(async () => { REP = await jsonp('report', {from: RF, to: RT}); render(); }); }
+  if (act === 'xls') return run(xls);
+});
+document.addEventListener('change', e => {
+  const m = e.target.closest('[data-pm]'); if (m) { readNew(); const p = F.pays[+m.dataset.pm]; p.Mode = m.value; if (p.Mode === 'Cash') p.Ref = ''; return render(); }
+  if (e.target.id === 'dayD') run(async () => { await loadDay(e.target.value); render(); });
+});
+document.addEventListener('input', e => {
+  if (TAB !== 'new' || !F) return;
+  if (e.target.matches('[data-pa]')) { readNew(); F.edited = false; const pos = e.target.selectionStart, id = e.target.dataset.pa; render(); const el = document.querySelector(`[data-pa="${id}"]`); if (el) { el.focus(); try { el.setSelectionRange(pos, pos); } catch (x) {} } }
+  else if (e.target.matches('[data-pay]')) { readNew(); const s = document.querySelector('.sum'); if (s) { const tmp = document.createElement('div'); tmp.innerHTML = vNew(); const ns = tmp.querySelector('.sum'); if (ns) s.replaceWith(ns); } }
+});
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'q') { e.preventDefault(); find(); } });
+const findRcpt = no => (DAY && DAY.receipts.find(r => r.RcptNo === no)) || (LAST && LAST.RcptNo === no ? LAST : null);
+let LAST = null;
+function find(){
+  const q = ($('q') || {}).value || ''; if (q.trim().length < 3) return toast('Type at least 3 letters or numbers');
+  run(async () => { const r = await jsonp('findBills', {q: q.trim()}); F.found = r.bills.filter(b => !F.bills.some(y => y.BillNo === b.BillNo)); if (!F.found.length) toast('No bill with a balance found. Add it as a new bill.'); render(); if ($('q')) $('q').value = q; });
+}
+function addNew(){
+  const g = id => ($(id) || {}).value || '';
+  const b = {BillNo: g('nbNo').trim().toUpperCase().replace(/\s+/g, ''), Amount: num(g('nbAmt')), RegNo: g('nbReg').trim().toUpperCase().replace(/[^A-Z0-9]/g, ''), Customer: g('nbCus').trim().toUpperCase(), Mobile: g('nbMob').replace(/\D/g, ''), Type: g('nbType'), BillDate: g('nbDate') || today()};
+  if (b.BillNo.length < 3) return toast('Enter the bill number from the DMS invoice');
+  if (!(b.Amount > 0)) return toast('Enter the bill amount');
+  if (!b.RegNo && !b.Customer) return toast('Enter the vehicle number or the customer name');
+  if (b.Mobile && b.Mobile.length !== 10) return toast('Mobile number must be 10 digits');
+  if (F.bills.some(x => x.BillNo === b.BillNo)) return toast('This bill is already in the receipt');
+  F.bills.push(Object.assign(b, {Balance: b.Amount, isNew: true, pay: ''})); F.edited = false;
+  if (!F.pays.some(p => num(p.Amount))) F.pays[0].Amount = String(b.Amount);   // most bills are paid in full: start with the full amount
+  render();
+}
+function save(){
+  const a = alloc();
+  if (!F.bills.length) return toast('Add the bill first');
+  if (Math.abs(a.extra) > 0.009) return toast(a.extra > 0 ? 'The money received is more than the bills balance' : 'The amounts against the bills are more than the money received');
+  for (const p of F.pays) if (num(p.Amount) && p.Mode !== 'Cash' && !p.Ref) return toast(p.Mode + ': enter the ' + NEEDS_REF[p.Mode]);
+  const needWhy = F.bills.some(b => b.isNew) && a.after > 0.009;
+  if (needWhy && !F.credit.trim()) return toast('Write why a balance is left on the bill');
+  const body = {newBills: F.bills.filter(b => b.isNew).map(b => ({BillNo: b.BillNo, Amount: b.Amount, RegNo: b.RegNo, Customer: b.Customer, Mobile: b.Mobile, Type: b.Type, BillDate: b.BillDate})),
+    pays: F.pays.filter(p => num(p.Amount)).map(p => ({Mode: p.Mode, Amount: num(p.Amount), Ref: p.Ref})), alloc: F.bills.filter(b => num(b.pay)).map(b => ({BillNo: b.BillNo, Amount: num(b.pay)})),
+    credit: needWhy ? F.credit.trim() : '', note: F.note.trim()};
+  run(async () => {
+    const r = await jsonp('saveRcpt', body);
+    if (r.rcpt) { LAST = r.rcpt; showReceipt(r.rcpt); toast('Receipt ' + r.rcpt.RcptNo + ' saved'); }
+    else { F = newF(); render(); toast('Bill saved with balance due'); }
+    loadDay().then(head).catch(() => {});
+  });
+}
+function voidR(no){
+  const why = prompt('Why is receipt ' + no + ' being cancelled?'); if (!why || !why.trim()) return;
+  run(async () => { await jsonp('voidRcpt', {rcptNo: no, reason: why.trim()}); await loadDay(DAYD); toast('Receipt cancelled'); if (TAB === 'new') TAB = 'day'; render(); });
+}
+function closeP(i, person){
+  const c = (document.querySelector(`[data-cc="${i}"]`) || {}).value, n = (document.querySelector(`[data-cn="${i}"]`) || {}).value || '';
+  if (String(c || '').trim() === '') return toast('Enter the cash counted');
+  run(async () => { await jsonp('closeDay', {date: DAYD, person, cashCounted: c, note: n.trim()}); await loadDay(DAYD); toast(person + ' closed'); render(); });
+}
+function reopenP(person){
+  const why = prompt('Why are you reopening ' + person + "'s day?"); if (!why || !why.trim()) return;
+  run(async () => { await jsonp('reopenDay', {date: DAYD, person, reason: why.trim()}); await loadDay(DAYD); render(); });
+}
+async function refresh(){
+  try {
+    if (TAB === 'day' || TAB === 'close') { await loadDay(DAYD); render(); }
+    else if (TAB === 'due') { DUE = await jsonp('outstanding', {}); render(); }
+  } catch (e) { toast(e.message, 6000); }
+}
+$('portal').onclick = () => { location.href = PORTAL; };
+
+/* ---------- auto sign-out (same rule as the other apps) ---------- */
+var PT_AUTO = (function () {
+  var NIGHT = 20 * 60 + 30, MORNING = 8 * 60, IDLE = 15 * 60000, last = Date.now();
+  function sess() { try { return JSON.parse(localStorage.getItem('pt_portal') || 'null') || {}; } catch (e) { return {}; } }
+  function exempt(u) { u = u || {}; return /dealer\s*principal|owner/i.test(u.designation || '') || String(u.empId || '').toUpperCase() === 'ADMIN'; }
+  function istMin(ms) { var d = new Date(ms + 5.5 * 3600e3); return d.getUTCHours() * 60 + d.getUTCMinutes(); }
+  function cutoff(at) { var d = new Date(at + 5.5 * 3600e3), day = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) - 5.5 * 3600e3 + NIGHT * 60000; return istMin(at) < NIGHT ? day : day + 864e5; }
+  function due() {
+    var s = sess(), now = Date.now(), m = istMin(now);
+    if (!s.token || exempt(s.user)) return '';
+    if (s.at && now >= cutoff(s.at)) return 'Logged out at 8:30 pm. Please log in again.';
+    if ((m >= NIGHT || m < MORNING) && now - last > IDLE) return 'Logged out after 15 minutes without use (8:30 pm to 8 am).';
+    return '';
+  }
+  function signOut(msg, portalUrl) {   // ends the portal login on this device, then shows the portal login
+    var s = sess();
+    try { localStorage.removeItem('pt_portal'); if (msg) localStorage.setItem('pt_portal_msg', msg); } catch (e) {}
+    var go = function () { location.href = portalUrl; };
+    if (!s.token || !s.api) return go();
+    var t = setTimeout(go, 4000);
+    fetch(s.api + '?payload=' + encodeURIComponent(JSON.stringify({ action: 'logout', token: s.token })) + '&n=' + Date.now()).catch(function () {}).then(function () { clearTimeout(t); go(); });
+  }
+  ['click', 'keydown', 'touchstart', 'scroll', 'input', 'mousemove'].forEach(function (ev) { document.addEventListener(ev, function () { last = Date.now(); }, { capture: true, passive: true }); });
+  return { due: due, signOut: signOut, touch: function () { last = Date.now(); } };
+})();
+function autoOut(){ const why = PT_AUTO.due(); if (why) PT_AUTO.signOut(why, PORTAL); }
+setInterval(autoOut, 20000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) autoOut(); });
+
+/* ---------- start ---------- */
+(async function start(){
+  if (window.__TEST) return;
+  if (!tok()) { location.replace(PORTAL); return; }
+  try {
+    ME = await jsonp('init', {});
+    $('who').textContent = 'Workshop Receipts · ' + ME.me;
+    await loadDay();
+    $('gate').classList.add('hide'); render();
+  } catch (e) { if (/expired|log in/i.test(e.message)) { location.replace(PORTAL); return; } gate('Could not open Workshop Receipts', e.message, true); }
+})();
+</script>
+</body>
+</html>
