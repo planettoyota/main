@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Planet Toyota · Quotation check</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: Arial, Helvetica, sans-serif; background: #F4F4F2; color: #1E1F22; min-height: 100vh; }
+  .top { background: #fff; border-bottom: 3px solid #EB0A1E; padding: 18px 20px; text-align: center; }
+  .top b { font-family: 'Arial Black', Arial, sans-serif; color: #EB0A1E; font-size: 22px; letter-spacing: .5px; }
+  .top div { font-size: 12.5px; color: #666A70; margin-top: 4px; }
+  .wrap { max-width: 480px; margin: 0 auto; padding: 18px; }
+  .card { background: #fff; border-radius: 12px; overflow: hidden; border: 1.5px solid #D9D9D6; }
+  .card h1 { font-size: 18px; padding: 14px 16px; color: #fff; }
+  .ok { border-color: #1E7A46; } .ok h1 { background: #1E7A46; }
+  .bad { border-color: #B3261E; } .bad h1 { background: #B3261E; }
+  .wait h1 { background: #666A70; }
+  .row { display: flex; justify-content: space-between; gap: 12px; padding: 11px 16px; border-top: 1px solid #EEE; font-size: 15px; }
+  .row span { color: #666A70; white-space: nowrap; } .row b { text-align: right; }
+  .note { font-size: 13.5px; color: #555; line-height: 1.55; margin-top: 14px; }
+  .note a { color: #EB0A1E; font-weight: 700; text-decoration: none; }
+  .msg { padding: 14px 16px; font-size: 15px; line-height: 1.5; }
+</style>
+</head>
+<body>
+<div class="top"><b>PLANET TOYOTA</b><div>Quotation check · Sanghi Autoplex Private Limited, Narnaul</div></div>
+<div class="wrap"><div id="out" class="card wait"><h1>Checking the quotation…</h1></div>
+<p class="note">If any detail on the quotation you have is different from this page, the quotation has been changed. Please call Planet Toyota on <a href="tel:7056662501">7056662501</a> or write to <a href="mailto:gmsales@planettoyota.in">gmsales@planettoyota.in</a>.</p></div>
+<script>
+// Public check of a Planet Toyota quotation (Dec 2026): reads only a few details from QMS, and only with the quotation's secret key.
+const API = "https://script.google.com/macros/s/AKfycby_0dZ5rO7PsHaXKLi1Tv6419_CeeBFKay9y0hH5GZuP8OF0enj2t0v8uyHPV7Tzz1-/exec";
+const P = new URLSearchParams(location.search), id = (P.get("q") || "").trim(), key = (P.get("k") || "").trim();
+const out = document.getElementById("out");
+const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const inr = n => "₹ " + Number(n || 0).toLocaleString("en-IN", { maximumFractionDigits: 0 });
+function bad(t, m) { out.className = "card bad"; out.innerHTML = `<h1>${t}</h1><div class="msg">${m}</div>`; }
+window.shown = r => {
+  if (!r || !r.found) return bad("&#10006; Not a genuine quotation", "We could not find a Planet Toyota quotation with this number and code. Do not rely on it, and contact us to confirm.");
+  const state = { Valid: ["Valid", "#1E7A46"], Booked: ["Booked", "#1E7A46"], Closed: ["Closed · no longer valid", "#B3261E"] }[r.state] || [r.state, "#1E1F22"];
+  out.className = "card ok";
+  out.innerHTML = `<h1>&#10004; Genuine Planet Toyota quotation</h1>
+    <div class="row"><span>Quotation no.</span><b>${esc(r.id)}</b></div>
+    <div class="row"><span>Issued on</span><b>${esc(r.when)}</b></div>
+    <div class="row"><span>Customer</span><b>${esc(r.customer)}</b></div>
+    <div class="row"><span>Vehicle</span><b>${esc(r.model)}<br>${esc(r.variant)}</b></div>
+    ${r.discount ? `<div class="row"><span>Discount / Offer</span><b>${inr(r.discount)}</b></div>` : ""}
+    <div class="row"><span>On-Road Price</span><b>${inr(r.onRoad)}</b></div>
+    <div class="row"><span>Issued by</span><b>${esc(r.exec)}</b></div>
+    <div class="row"><span>Status</span><b style="color:${state[1]}">${esc(state[0])}</b></div>`;
+};
+if (!id || !key) bad("Incomplete link", "Please scan the green code on the quotation again.");
+else {
+  const s = document.createElement("script");
+  s.src = API + "?action=verifyQuote&id=" + encodeURIComponent(id) + "&k=" + encodeURIComponent(key) + "&callback=shown";
+  s.onerror = () => bad("Could not check right now", "Please check your internet connection and try again, or call us on 7056662501.");
+  document.body.appendChild(s);
+}
+</script>
+</body>
+</html>
