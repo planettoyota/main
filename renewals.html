@@ -130,7 +130,8 @@ label.f textarea{min-height:90px;font-weight:500}
 .sw.on{background:var(--ok)}.sw.on::after{left:21px}
 /* upload */
 .map{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px}
-.prev{overflow:auto;font-size:12px}.prev table{font-size:12px}
+.prev{overflow:auto;font-size:12px}
+.tpl{display:block;margin-top:12px;padding:10px 12px;border:1px dashed var(--line);border-radius:12px;text-decoration:none;background:var(--field)}.tpl b{display:block;color:var(--ok);font-size:14px}.tpl span{display:block;color:var(--mut);font-size:12.5px;margin-top:2px}.prev table{font-size:12px}
 /* nav */
 nav.bot{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;border-top:1px solid var(--line);background:var(--card);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
 nav.bot button{flex:1;border:0;background:none;font-size:11.5px;font-weight:600;color:var(--mut);display:flex;flex-direction:column;align-items:center;gap:3px;padding:4px 0}
@@ -470,16 +471,21 @@ function keepForm(fn){ const keep = {}; ['oIns', 'oPrem', 'oNcb', 'oPol', 'oNew'
 
 /* ---------- upload a list ---------- */
 let UP = null;
-const UPF = [['reg', 'Registration no.', /reg|vehicle\s*no|veh.*no|registration/i], ['chassis', 'Chassis no.', /chas|vin/i], ['cust', 'Customer name', /name|customer|insured/i], ['mob', 'Mobile', /mob|phone|contact|cell/i],
-  ['model', 'Model', /model|make|vehicle$/i], ['ins', 'Insurer', /insurer|company|insurance/i], ['pol', 'Policy no.', /policy\s*(no|num)|policy$/i], ['end', 'Policy end date', /expir|end|due|renewal\s*date|valid|to\s*date/i], ['prem', 'Premium', /prem|amount/i]];
+const UPF = [['src', 'Source', /^source$|list\s*type|^type$|source/i], ['reg', 'Registration no.', /reg|vehicle\s*no|veh.*no|registration/i], ['chassis', 'Chassis no.', /chas|vin/i], ['cust', 'Customer name', /name|customer|insured/i], ['mob', 'Mobile', /mob|phone|contact|cell/i],
+  ['alt', 'Other mobile', /alt|other\s*mob|second/i], ['model', 'Model', /model|make|vehicle$/i], ['variant', 'Variant', /variant/i], ['ins', 'Insurer', /insurer|company|insurance/i], ['pol', 'Policy no.', /policy\s*(no|num)|policy$/i],
+  ['end', 'Policy end date', /expir|end|due|renewal\s*date|valid|to\s*date/i], ['prem', 'Premium', /prem|amount/i], ['ncb', 'No-claim bonus', /ncb|no.?claim/i], ['fin', 'Financier', /financ|bank|hypoth/i],
+  ['fleet', 'Fleet / company', /fleet|company/i], ['fam', 'Family of', /family/i], ['ref', 'Referred by', /refer/i], ['city', 'Town', /town|city|village/i], ['notes', 'Remarks', /remark|note/i]];
+const UP_MAIN = ['src', 'reg', 'chassis', 'cust', 'mob', 'model', 'ins', 'end', 'prem'];
 function uploadView(){
   if (!UP) return `<div class="card"><h3>Upload an Excel or CSV list</h3><p class="hint" style="margin-top:0">For example the insurer's or broker's due-for-renewal list, or the DMS list of customers who have not visited the workshop. Any column order works: you match the columns on the next step.</p>
-    <label class="f">The list is<select id="uSrc">${['Insurer / broker list', 'Lapsed workshop customer', 'Workshop visit', 'Bodyshop claim', 'Fleet', 'Renewed with us', 'Enquired, not renewed'].map(s => `<option>${s}</option>`).join('')}</select></label>
-    <label class="f">File<input type="file" id="uFile" accept=".xlsx,.xls,.csv"></label></div>`;
+    <label class="f">Rows without a Source are<select id="uSrc">${['Insurer / broker list', 'Renewed with us', 'Enquired, not renewed', 'Workshop visit', 'Bodyshop claim', 'Lapsed workshop customer', 'Fleet', 'Family car', 'Staff vehicle', 'Used car sold', 'Referral', 'Phone / WhatsApp / Google / ad lead'].map(s => `<option>${s}</option>`).join('')}</select></label>
+    <p class="hint">With the Planet Toyota template, each row's Source column decides where it came from, so one file can hold every kind of list.</p>
+    <label class="f">File<input type="file" id="uFile" accept=".xlsx,.xls,.csv"></label>
+    <a class="tpl" href="files/insurance-renewal-template.xlsx" download="Insurance renewal upload template.xlsx"><b>Download the Excel template</b><span>One sheet for every list: a Source column on each row, the right columns, and how to fill it (English + Hindi). Insurers' own files can be uploaded as they are.</span></a></div>`;
   const cols = UP.head.map((h, i) => `<option value="${i}">${esc(h || 'Column ' + (i + 1))}</option>`).join('');
-  return `<div class="card"><h3>${esc(UP.name)} · ${UP.rows.length} rows · ${esc(UP.src)}</h3><p class="hint" style="margin-top:0">Check which column holds what. Columns that are not in the file can stay at "Not in the file".</p>
+  return `<div class="card"><h3>${esc(UP.name)} · ${UP.rows.length} rows</h3><p class="hint" style="margin-top:0">Check which column holds what. Columns that are not in the file can stay at "Not in the file". Rows without a Source count as ${esc(UP.src)}.</p>
     <div class="map">${UPF.map(([k, n]) => `<label class="f">${n}<select data-map="${k}"><option value="">Not in the file</option>${cols}</select></label>`).join('')}</div></div>
-    <div class="card prev"><h3>First rows as read</h3><table><thead><tr>${UPF.map(f => `<th>${f[1]}</th>`).join('')}</tr></thead><tbody id="uPrev"></tbody></table></div>
+    <div class="card prev"><h3>First rows as read</h3><table><thead><tr>${UPF.filter(f => UP_MAIN.includes(f[0])).map(f => `<th>${f[1]}</th>`).join('')}</tr></thead><tbody id="uPrev"></tbody></table></div>
     <button class="btn pri" data-act="upGo">Add these ${UP.rows.length} rows to the renewal list</button><button class="btn" data-act="upCancel">Choose another file</button><div id="uRes"></div>`;
 }
 function loadXlsx(){ return window.XLSX ? Promise.resolve() : new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'; s.onload = res; s.onerror = () => rej(new Error('Could not load the Excel reader. Check the internet.')); document.head.appendChild(s); }); }
@@ -497,17 +503,17 @@ async function upRead(f){
   });
 }
 function upMapped(){ const m = {}; document.querySelectorAll('[data-map]').forEach(s => { if (s.value !== '') m[s.dataset.map] = +s.value; }); return UP.rows.map(r => { const o = {}; Object.keys(m).forEach(k => o[k] = String(r[m[k]] || '').trim()); return o; }); }
-function upPrev(){ $('uPrev').innerHTML = upMapped().slice(0, 5).map(o => `<tr>${UPF.map(f => `<td>${esc(o[f[0]] || '')}</td>`).join('')}</tr>`).join(''); }
+function upPrev(){ $('uPrev').innerHTML = upMapped().slice(0, 5).map(o => `<tr>${UPF.filter(f => UP_MAIN.includes(f[0])).map(f => `<td>${esc(o[f[0]] || '')}</td>`).join('')}</tr>`).join(''); }
 async function upGo(){
-  const rows = upMapped().filter(o => o.reg || o.chassis || o.mob), tot = {added: 0, updated: 0, same: 0, skipped: UP.rows.length - rows.length};
+  const rows = upMapped().filter(o => o.reg || o.chassis || o.mob), tot = {added: 0, updated: 0, same: 0, skipped: UP.rows.length - rows.length, bySource: {}};
   if (!rows.length) return toast('No row has a registration no., chassis no. or mobile');
   await run(async () => {
     for (let i = 0; i < rows.length; i += 200) {
       $('uRes').innerHTML = `<p class="hint">Sending ${Math.min(i + 200, rows.length)} of ${rows.length}…</p>`;
       const r = await post('insUpload', {source: UP.src, rows: rows.slice(i, i + 200)});
-      ['added', 'updated', 'same', 'skipped'].forEach(k => tot[k] += r[k]);
+      ['added', 'updated', 'same', 'skipped'].forEach(k => tot[k] += r[k]); Object.entries(r.bySource || {}).forEach(([k, n]) => tot.bySource[k] = (tot.bySource[k] || 0) + n);
     }
-    $('uRes').innerHTML = `<div class="card"><b>Done.</b> ${tot.added} new · ${tot.updated} updated · ${tot.same} already up to date · ${tot.skipped} skipped (no reg. no., chassis or mobile).</div>`;
+    $('uRes').innerHTML = `<div class="card"><b>Done.</b> ${tot.added} new · ${tot.updated} updated · ${tot.same} already up to date · ${tot.skipped} skipped (no reg. no., chassis or mobile).${Object.keys(tot.bySource).length ? '<div class="hint">' + Object.entries(tot.bySource).map(([k, n]) => esc(k) + ': ' + n).join(' · ') + '</div>' : ''}</div>`;
     await load(); toast('List added');
   });
 }
