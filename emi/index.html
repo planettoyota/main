@@ -163,6 +163,25 @@ $('back').href = backUrl; $('back2').href = backUrl;
 ms.onchange = () => { fillVariants(); draw(); };
 vs.onchange = draw; $('dp').oninput = draw; $('rate').oninput = draw;
 fillVariants(); draw();
+// Live prices from the QMS Vehicle Master (12 Dec 2026); the list above is only the fallback.
+const PRICE_API = 'https://script.google.com/macros/s/AKfycbzXfD9Cc88ABMVRNXUP71AwsPGGTbUgVxCUOuYq7eyvQ6ZwwSjC4J9sd-V8XvT8WRnB8A/exec?prices=1';
+const CARS = [['glanza','Glanza','Glanza','Toyota Glanza',1],['taisor','Urban Cruiser Taisor','Taisor','Urban Cruiser Taisor',0],['hyryder','Urban Cruiser Hyryder','Hyryder','Urban Cruiser Hyryder',1],['ebella','Urban Cruiser EBella','Ebella','Urban Cruiser Ebella',0],['rumion','Rumion','Rumion','Toyota Rumion',0],['hycross','Innova HyCross Facelift','HyCross','Innova HyCross',0],['crysta','Innova Crysta','Crysta','Innova Crysta',0],['fortuner','Fortuner','Fortuner','Toyota Fortuner',0],['legender','Fortuner Legender','Legender','Fortuner Legender',0],['hilux','Hilux','Hilux','Toyota Hilux',0],['camry','Camry','Camry','Toyota Camry',0],['vellfire','Vellfire','Vellfire','Toyota Vellfire',0],['lc300','Land Cruiser 300','LC300','Land Cruiser 300',0]];
+function build(rows){ return CARS.map(([k,q,sh,n,g])=>{ const s=rows.filter(r=>r.Model===q && !/SLF/.test(r.Variant)).sort((a,b)=>a.Ex-b.Ex); const m=new Map();
+ for(const r of s){ let v=r.Variant.trim().replace(/\s+(7|8)\s*S(eater)?\b/,''); if(q.startsWith('Fortuner')) v=v.replace(/\s+(Diesel|Petrol)$/,''); if(g) v=v.replace(/\s+(MT|AMT|AT)(\b|$)/g,'').trim();
+  let f=r.Fuel; if(q==='Land Cruiser 300') f='Diesel'; if(f==='Diesel/Hybrid') f='Neo Drive';
+  if(!m.has(v)) m.set(v,{v,f:new Set(),p:r.Ex}); const o=m.get(v); o.f.add(f); o.p=Math.min(o.p,r.Ex); }
+ const vs=[...m.values()].map(o=>{ let v=q.startsWith('Fortuner')?o.v.replace('4X2','4x2').replace('AT Neo Drive','Neo Drive'):o.v.replace('4X2','4x2'); return {v: sh+' '+v, f:[...o.f].sort().join('/').replace('Hybrid','Strong Hybrid').replace(/^Neo Drive$/,'Diesel Neo Drive'), p:o.p}; });
+ return {k,n,vs}; }).filter(m=>m.vs.length); }
+fetch(PRICE_API).then(r => r.json()).then(j => {
+  if (!j.ok || !j.rows || !j.rows.length) return;
+  const L = build(j.rows); if (L.length < 5) return;
+  const keepK = (MODELS[ms.value] || {}).k, keepV = ((MODELS[ms.value] || {}).vs || [])[vs.value];
+  MODELS.length = 0; L.forEach(m => MODELS.push(m));
+  ms.innerHTML = ''; MODELS.forEach((m, i) => ms.add(new Option(m.n, i)));
+  const mi = Math.max(0, MODELS.findIndex(m => m.k === keepK)); ms.value = mi; fillVariants();
+  const vi = keepV ? MODELS[mi].vs.findIndex(v => v.v === keepV.v) : -1; if (vi >= 0) vs.value = vi;
+  draw();
+}).catch(() => {});
 </script>
 </body>
 </html>
