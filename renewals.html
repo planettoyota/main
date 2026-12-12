@@ -424,7 +424,9 @@ function actHtml(v){
   if (a === 'quote') f = `<p class="hint" style="margin-top:0">Enter the quotes; the cheapest goes first in the WhatsApp message.</p>
     ${[0, 1, 2].map(i => `<div class="qrow"><input id="qI${i}" list="insL" placeholder="Insurance company" value="${i === 0 ? esc(v.qIns || v.ins || '') : ''}"><input id="qP${i}" inputmode="numeric" placeholder="${i === 0 && est(v) ? 'about ' + inr(est(v).lo) + '–' + inr(est(v).hi).slice(1) : 'Premium ₹'}" value="${i === 0 ? esc(v.qPrem || '') : ''}"></div>`).join('')}${dl('insL', L.insurers)}
     <div class="f">Call again on</div><div class="chips2">${dayChips('qN', 2)}</div>
-    <button class="btn wa" data-act="save" data-k="quote">Send on WhatsApp · save</button>`;
+    <button class="btn wa" data-act="save" data-k="quote" data-how="dealer">Send from Planet Toyota WhatsApp · save</button>
+    <p class="hint">The customer gets the quote with buttons: Renew karo, Call me, Doosra quote. You get a WhatsApp alert when they tap one.</p>
+    <button class="btn" data-act="save" data-k="quote" data-how="own" style="margin-top:6px">Open in my WhatsApp · save</button>`;
   if (a === 'later') f = `<div class="f" style="margin-top:0">Call again on</div><div class="chips2">${dayChips('lN', 1)}</div><div class="f">At what time? (optional)</div><div class="chips2">${timeChips()}</div><label class="f">Note (optional)<input id="oRem" placeholder="what the customer said"></label><button class="btn pri" data-act="save" data-k="later">Save · next customer</button>`;
   if (a === 'no') f = `<div class="chips2">${NO_WHY.map(w => `<button type="button" data-why="${w}" class="${S.why === w ? 'on' : ''}">${w}</button>`).join('')}</div>
     ${S.why === 'Renewed elsewhere' ? `<div class="fg3"><label class="f">With which company / agent<input id="oIns" list="insL2"></label><label class="f">Their premium (₹, if known)<input id="oPrem" inputmode="numeric"></label><label class="f">Why<select id="oWhy">${ELSE_WHY.map(x => `<option>${x}</option>`).join('')}</select></label></div>${dl('insL2', L.insurers.concat(['Policybazaar', 'Local agent', 'Bank']))}` : ''}
@@ -452,7 +454,7 @@ function noAnsMsg(v){
     (n0 && !claimed(v) && !(e && e.lapsedLong) ? `\nSamay par renew karne se aapka No-Claim Bonus ${n0}% se ${NCB_UP[n0] || n0}% ho jayega.` : '') +
     `\nRenewal quote ke liye is number par "YES" likh dijiye, hum aapko best quote bhej denge.\n\nCashless claim: Planet Toyota workshop & bodyshop, Narnaul.`;
 }
-async function saveAct(k){
+async function saveAct(k, how){
   const v = DET, p = {id: v.id, end: val('oEnd'), remarks: val('oRem')};
   if (k === 'noans') { p.outcome = 'Not reachable';
     if (v.mob && !v.tries) { window.open('https://wa.me/91' + v.mob + '?text=' + encodeURIComponent(noAnsMsg(v)), '_blank'); p.remarks = (p.remarks ? p.remarks + ' · ' : '') + 'WhatsApp reminder opened'; } }   // one WhatsApp per renewal: only on the first missed call
@@ -469,14 +471,19 @@ async function saveAct(k){
     const qs = [0, 1, 2].map(i => ({ins: val('qI' + i), prem: +val('qP' + i).replace(/\D/g, '')})).filter(q => q.ins && q.prem).sort((a, b) => a.prem - b.prem);
     if (!qs.length) return toast('Enter at least one insurance company with its premium');
     const first = (v.cust || '').split(' ')[0], msg = `Namaste ${first} ji, your ${v.model || 'car'}${v.reg ? ' (' + regFmt(v.reg) + ')' : ''} insurance ${v.days != null && v.days < 0 ? 'ended on' : 'ends on'} ${fd(v.end || val('oEnd'))}.\n\nRenewal quote from Planet Toyota:\n` + qs.map(q => `${q.ins}: ${inr(q.prem)}`).join('\n') + `\n\nCashless claims at our Narnaul workshop and bodyshop. Reply YES and we will issue the policy today.\n\nPlanet Toyota, Narnaul`;
-    if (v.mob) window.open('https://wa.me/91' + v.mob + '?text=' + encodeURIComponent(msg), '_blank');
+    if (v.mob && how !== 'dealer') window.open('https://wa.me/91' + v.mob + '?text=' + encodeURIComponent(msg), '_blank');
+    if (how === 'dealer' && !v.mob) return toast('No mobile no. for this customer');
+    S.qMsg = msg;
     Object.assign(p, {outcome: 'Quote sent', insurer: qs[0].ins, premium: qs[0].prem, next: val('qN') || S.qN, quotes: qs});
   }
   await run(async () => {
     if (k === 'quote') { await jsonp('insQuoteSave', {id: v.id, quotes: p.quotes.map(q => ({ins: q.ins, prem: q.prem}))}); delete p.quotes; }
     await call('insCall', p);
-    if (k === 'quote') { try { await jsonp('insQuoteSend', {id: v.id, how: 'own', text: 'Quote sent on WhatsApp'}); } catch (e) {} }
-    toast(k === 'won' ? 'Renewal saved. Well done!' : 'Saved');
+    if (k === 'quote' && how === 'dealer') {
+      try { await jsonp('insQuoteSend', {id: v.id, how: 'template', text: 'template'}); toast('Quote sent from Planet Toyota WhatsApp'); }
+      catch (e) { toast('Planet Toyota WhatsApp could not send (' + (e.message || e) + '). Opening your WhatsApp instead.'); window.open('https://wa.me/91' + v.mob + '?text=' + encodeURIComponent(S.qMsg || ''), '_blank'); try { await jsonp('insQuoteSend', {id: v.id, how: 'own', text: 'Quote sent on WhatsApp'}); } catch (x) {} }
+    } else if (k === 'quote') { try { await jsonp('insQuoteSend', {id: v.id, how: 'own', text: 'Quote sent on WhatsApp'}); } catch (e) {} }
+    if (!(k === 'quote' && how === 'dealer')) toast(k === 'won' ? 'Renewal saved. Well done!' : 'Saved');
     resetAct(); await load();
     if (S.modal) { closeModal(); if (S.view === 'month') await loadMonth(); }
     else { S.cur = null; DET = null; }
@@ -714,7 +721,7 @@ document.addEventListener('click', async e => {
   if (t.dataset.go) { e.preventDefault(); S.view = t.dataset.go; S.sq = ''; $('sq').value = ''; SR = null; closeModal(); if (S.view === 'dash') { render(); await run(loadDash); } if (S.view === 'month') { MW = null; render(); await run(loadMonth); } render(); window.scrollTo(0, 0); return; }
   if (t.dataset.id && !t.dataset.act) { e.preventDefault(); openItem(t.dataset.id); return; }
   const a = t.dataset.act;
-  if (a === 'save') saveAct(t.dataset.k);
+  if (a === 'save') saveAct(t.dataset.k, t.dataset.how);
   if (a === 'early') { e.preventDefault(); S.early = !S.early; S.cur = null; DET = null; resetAct(); render(); window.scrollTo(0, 0); }
   if (a === 'skip') { S.skip.push(DET.id); try { localStorage.setItem('pt_ins_skip', JSON.stringify({d: today(), ids: S.skip})); } catch (x) {} S.cur = null; DET = null; resetAct(); render(); window.scrollTo(0, 0); }
   if (a === 'hist') { e.preventDefault(); S.hist = !S.hist; redrawCard(); }
