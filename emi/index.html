@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>EMI calculator · Planet Toyota, Narnaul</title>
+<link rel="canonical" href="https://planettoyota.github.io/main/emi/">
+<meta name="description" content="Toyota car EMI calculator: choose model and variant, down payment, years and interest rate.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/archivo@5/latin-400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/archivo@5/latin-600.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/archivo@5/latin-800.css">
+<style>
+:root{--red:#d7101f;--ink:#1d1d1f;--mute:#6b6b70;--line:#e4e2de;--paper:#f6f5f2;--card:#fff;--green:#0f7a43}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:Archivo,system-ui,sans-serif;color:var(--ink);background:var(--paper);-webkit-text-size-adjust:100%}
+.wrap{max-width:460px;margin:0 auto;padding:0 16px 120px}
+header{padding:20px 0 6px;display:flex;align-items:baseline;justify-content:space-between}
+.brand{font-weight:800;font-size:15px;letter-spacing:.01em}
+.brand b{color:var(--red)}
+.where{font-size:12px;color:var(--mute)}
+h1{font-size:26px;line-height:1.15;margin:14px 0 4px;font-weight:800}
+.sub{margin:0 0 18px;color:var(--mute);font-size:14px;line-height:1.45}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:12px}
+label.l{display:block;font-size:13px;font-weight:600;margin:0 0 8px}
+select{width:100%;font:inherit;font-size:16px;padding:12px 40px 12px 12px;border:1px solid var(--line);border-radius:10px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%231d1d1f' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 14px center;appearance:none;color:var(--ink)}
+.row2{display:grid;grid-template-columns:1fr;gap:12px}
+.price{display:flex;justify-content:space-between;align-items:baseline;margin-top:12px;font-size:14px;color:var(--mute)}
+.price strong{font-size:18px;color:var(--ink)}
+.rng{display:flex;justify-content:space-between;align-items:baseline}
+.rng output{font-weight:800;font-size:18px}
+.rng small{color:var(--mute);font-size:12px}
+input[type=range]{width:100%;margin:12px 0 2px;accent-color:var(--red);height:28px}
+.ends{display:flex;justify-content:space-between;font-size:12px;color:var(--mute)}
+.chips{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.chips button{font:inherit;font-size:16px;font-weight:600;padding:12px 0;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);cursor:pointer}
+.chips button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.rate{display:flex;align-items:center;gap:10px}
+.rate input{width:96px;font:inherit;font-size:18px;font-weight:600;padding:10px 12px;border:1px solid var(--line);border-radius:10px}
+.rate span{color:var(--mute);font-size:13px}
+.result{background:var(--ink);color:#fff;border-radius:16px;padding:20px 18px;margin:16px 0 12px}
+.result .k{font-size:13px;opacity:.75}
+.emi{font-size:44px;font-weight:800;line-height:1.05;margin:4px 0 2px;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+.emi small{font-size:16px;font-weight:600;opacity:.8}
+.split{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:16px;padding-top:14px;border-top:1px solid rgba(255,255,255,.18)}
+.split div{font-size:12px;opacity:.75}
+.split b{display:block;font-size:15px;opacity:1;margin-top:2px;font-variant-numeric:tabular-nums}
+.bar{height:8px;border-radius:4px;background:rgba(255,255,255,.18);overflow:hidden;margin-top:14px;display:flex}
+.bar i{display:block;height:100%}
+.bar .p{background:#fff}.bar .n{background:var(--red)}
+.leg{display:flex;gap:14px;font-size:12px;margin-top:6px;opacity:.85}
+.leg span::before{content:"";display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px;vertical-align:0}
+.leg .lp::before{background:#fff}.leg .ln::before{background:var(--red)}
+.note{font-size:12.5px;color:var(--mute);line-height:1.5;margin:4px 2px 0}
+.cta{position:fixed;left:0;right:0;bottom:0;background:rgba(246,245,242,.96);backdrop-filter:blur(6px);border-top:1px solid var(--line);padding:10px 16px calc(10px + env(safe-area-inset-bottom))}
+.cta .in{max-width:460px;margin:0 auto;display:flex;gap:12px;align-items:center}
+.cta .now{flex:1;min-width:0}
+.cta .now b{display:block;white-space:nowrap;font-size:19px;font-weight:800;font-variant-numeric:tabular-nums}
+.cta .now span{display:block;font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cta a{text-align:center;text-decoration:none;font-weight:700;font-size:15px;padding:14px 16px;border-radius:12px}
+.op{display:inline-block;margin-top:14px;color:#fff;font-size:14px;font-weight:600}
+.wa{background:var(--green);color:#fff}
+.ghost{border:1px solid var(--ink);color:var(--ink);background:#fff}
+a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #2a6fdb;outline-offset:2px}
+@media (min-width:420px){.row2{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><span class="brand"><b>Planet</b> Toyota</span><span class="where">Narnaul</span></header>
+  <h1>Apni Toyota ki EMI jaaniye</h1>
+  <p class="sub">Model aur variant chuniye, down payment aur saal set kijiye. EMI turant dikhegi.</p>
+
+  <div class="card">
+    <div class="row2">
+      <div><label class="l" for="model">Model</label><select id="model"></select></div>
+      <div><label class="l" for="variant">Variant</label><select id="variant"></select></div>
+    </div>
+    <div class="price"><span>Ex-showroom price</span><strong id="price">–</strong></div>
+  </div>
+
+  <div class="card">
+    <div class="rng"><label class="l" for="dp" style="margin:0">Down payment</label><span><output id="dpv">–</output> <small id="dpp"></small></span></div>
+    <input type="range" id="dp" min="0" max="90" step="5" value="20" aria-describedby="dpp">
+    <div class="ends"><span>0%</span><span>90%</span></div>
+  </div>
+
+  <div class="card">
+    <label class="l" id="yl">Loan kitne saal ka?</label>
+    <div class="chips" id="years" role="group" aria-labelledby="yl"></div>
+  </div>
+
+  <div class="card">
+    <label class="l" for="rate">Byaj dar (saalana)</label>
+    <div class="rate"><input id="rate" type="number" inputmode="decimal" min="5" max="20" step="0.05" value="9"><span>% · bank ke hisaab se badal sakti hai</span></div>
+  </div>
+
+  <div class="result" aria-live="polite">
+    <div class="k">Aapki monthly EMI</div>
+    <div class="emi" id="emi">–</div>
+    <div class="split">
+      <div>Loan<b id="loan">–</b></div>
+      <div>Kul byaj<b id="int">–</b></div>
+      <div>Kul bhugtan<b id="tot">–</b></div>
+    </div>
+    <div class="bar" aria-hidden="true"><i class="p" id="bp"></i><i class="n" id="bn"></i></div>
+    <div class="leg" aria-hidden="true"><span class="lp">Loan</span><span class="ln">Byaj</span></div>
+    <a class="op" id="op" href="#">Exact on-road price WhatsApp par mangaiye</a>
+  </div>
+
+  <p class="note">EMI ex-showroom price par hai, andaza hai. On-road price (insurance, RTO) aur bank ka final rate alag ho sakta hai. Toyota Financial Services, SBI, HDFC, PNB aur kai banks se loan milta hai.</p>
+</div>
+
+<div class="cta"><div class="in">
+  <div class="now" aria-hidden="true"><b id="emi2">–</b><span id="emi2s"></span></div>
+  <a class="wa" id="wa" href="#">Loan apply</a>
+</div></div>
+
+<script>
+const MODELS = [{"k": "glanza", "n": "Toyota Glanza", "vs": [{"v": "Glanza E", "f": "Petrol", "p": 699000}, {"v": "Glanza S", "f": "Petrol", "p": 771000}, {"v": "Glanza G", "f": "Petrol", "p": 873000}, {"v": "Glanza S CNG", "f": "CNG", "p": 876000}, {"v": "Glanza G CNG", "f": "CNG", "p": 968000}, {"v": "Glanza V", "f": "Petrol", "p": 999000}, {"v": "Glanza V(O)", "f": "Petrol", "p": 1049000}]}, {"k": "taisor", "n": "Urban Cruiser Taisor", "vs": [{"v": "Taisor E MT", "f": "Petrol", "p": 743000}, {"v": "Taisor S MT", "f": "Petrol", "p": 833000}, {"v": "Taisor E MT CNG", "f": "CNG", "p": 845000}, {"v": "Taisor S+ MT", "f": "Petrol", "p": 868000}, {"v": "Taisor S AMT", "f": "Petrol", "p": 894000}, {"v": "Taisor S+ AMT", "f": "Petrol", "p": 929000}, {"v": "Taisor G MT Turbo", "f": "Petrol", "p": 1045000}, {"v": "Taisor V MT Turbo", "f": "Petrol", "p": 1136000}, {"v": "Taisor G AT Turbo", "f": "Petrol", "p": 1186000}, {"v": "Taisor V AT Turbo", "f": "Petrol", "p": 1278000}]}, {"k": "hyryder", "n": "Urban Cruiser Hyryder", "vs": [{"v": "Hyryder S Neo Drive", "f": "Petrol", "p": 1282000}, {"v": "Hyryder S CNG", "f": "CNG", "p": 1371000}, {"v": "Hyryder G Neo Drive", "f": "Petrol", "p": 1487000}, {"v": "Hyryder G CNG", "f": "CNG", "p": 1572000}, {"v": "Hyryder V Neo Drive", "f": "Petrol", "p": 1642000}, {"v": "Hyryder S Hybrid", "f": "Strong Hybrid", "p": 1718000}, {"v": "Hyryder G Hybrid", "f": "Strong Hybrid", "p": 1924000}, {"v": "Hyryder V Hybrid", "f": "Strong Hybrid", "p": 1999000}, {"v": "Hyryder V AWD", "f": "Petrol", "p": 2222000}]}, {"k": "ebella", "n": "Urban Cruiser Ebella", "vs": [{"v": "Ebella E3", "f": "Electric", "p": 2360000}]}, {"k": "rumion", "n": "Toyota Rumion", "vs": [{"v": "Rumion E MT", "f": "Petrol", "p": 979000}, {"v": "Rumion S MT", "f": "Petrol", "p": 1077000}, {"v": "Rumion S MT CNG", "f": "CNG", "p": 1169000}, {"v": "Rumion G MT", "f": "Petrol", "p": 1193000}, {"v": "Rumion S AT", "f": "Petrol", "p": 1235000}, {"v": "Rumion V MT", "f": "Petrol", "p": 1270000}, {"v": "Rumion G AT", "f": "Petrol", "p": 1344000}, {"v": "Rumion V AT", "f": "Petrol", "p": 1421000}]}, {"k": "hycross", "n": "Innova HyCross", "vs": [{"v": "HyCross GX Petrol", "f": "Petrol", "p": 1959000}, {"v": "HyCross GX Hybrid", "f": "Strong Hybrid", "p": 2399000}, {"v": "HyCross VX Hybrid", "f": "Strong Hybrid", "p": 2879000}, {"v": "HyCross ZX Hybrid", "f": "Strong Hybrid", "p": 3199000}]}, {"k": "crysta", "n": "Innova Crysta", "vs": [{"v": "Crysta GX", "f": "Diesel", "p": 1995000}, {"v": "Crysta GX+", "f": "Diesel", "p": 2173000}, {"v": "Crysta VX", "f": "Diesel", "p": 2562000}, {"v": "Crysta ZX", "f": "Diesel", "p": 2737000}]}, {"k": "fortuner", "n": "Toyota Fortuner", "vs": [{"v": "Fortuner 4x2 MT", "f": "Diesel", "p": 3575000}, {"v": "Fortuner 4x2 MT Leader", "f": "Diesel", "p": 3651000}, {"v": "Fortuner 4x2 AT", "f": "Diesel", "p": 3799000}, {"v": "Fortuner 4x2 AT Leader", "f": "Diesel", "p": 3872000}, {"v": "Fortuner 4x4 MT", "f": "Diesel", "p": 3974000}, {"v": "Fortuner 4x4 Neo Drive", "f": "Diesel Neo Drive", "p": 4355000}]}, {"k": "legender", "n": "Fortuner Legender", "vs": [{"v": "Legender 4x2 AT", "f": "Diesel", "p": 4335000}, {"v": "Legender 4x4 MT", "f": "Diesel", "p": 4553000}, {"v": "Legender 4x4 Neo Drive", "f": "Diesel Neo Drive", "p": 4877000}, {"v": "Legender 4x4 AT GRS", "f": "Diesel", "p": 5097000}]}, {"k": "hilux", "n": "Toyota Hilux", "vs": [{"v": "Hilux GX 4x2 AT", "f": "Diesel", "p": 3199000}, {"v": "Hilux GX 4x4 AT", "f": "Diesel", "p": 3369000}, {"v": "Hilux VX 4x4 AT", "f": "Diesel", "p": 3669000}]}, {"k": "camry", "n": "Toyota Camry", "vs": [{"v": "Camry Elegant Hybrid", "f": "Strong Hybrid", "p": 4869000}, {"v": "Camry Sprint Hybrid", "f": "Strong Hybrid", "p": 4869000}]}, {"k": "vellfire", "n": "Toyota Vellfire", "vs": [{"v": "Vellfire HI", "f": "Strong Hybrid", "p": 11999000}, {"v": "Vellfire VIP", "f": "Strong Hybrid", "p": 12999000}]}, {"k": "lc300", "n": "Land Cruiser 300", "vs": [{"v": "LC300 ZX", "f": "Diesel", "p": 21775000}, {"v": "LC300 GR-S", "f": "Diesel", "p": 22493300}]}];
+const WA = '917056665500';
+const $ = id => document.getElementById(id);
+const inr = n => '₹' + Math.round(n).toLocaleString('en-IN');
+const lakh = n => n >= 1e7 ? '₹' + (n / 1e7).toFixed(2) + ' cr' : '₹' + (n / 1e5).toFixed(2) + ' lakh';
+let years = 7;
+const ms = $('model'), vs = $('variant');
+MODELS.forEach((m, i) => ms.add(new Option(m.n, i)));
+const q = new URLSearchParams(location.search), qm = (q.get('model') || '').toLowerCase();
+const pre = MODELS.findIndex(m => m.k === qm); if (pre >= 0) ms.value = pre;
+function fillVariants() {
+  const m = MODELS[ms.value]; vs.innerHTML = '';
+  m.vs.forEach((v, i) => vs.add(new Option(v.v + ' · ' + lakh(v.p), i)));
+}
+[1, 2, 3, 4, 5, 6, 7].forEach(y => {
+  const b = document.createElement('button'); b.type = 'button'; b.textContent = y; b.setAttribute('aria-label', y + ' saal');
+  b.onclick = () => { years = y; draw(); }; $('years').appendChild(b);
+});
+function draw() {
+  const m = MODELS[ms.value], v = m.vs[vs.value] || m.vs[0], price = v.p;
+  const dpPct = +$('dp').value, dp = price * dpPct / 100, loan = price - dp;
+  const rate = Math.min(20, Math.max(5, parseFloat($('rate').value) || 9)), r = rate / 1200, n = years * 12;
+  const emi = loan <= 0 ? 0 : loan * r * Math.pow(1 + r, n) / (Math.pow(1 + r, n) - 1);
+  const total = emi * n, interest = Math.max(0, total - loan);
+  $('price').textContent = inr(price);
+  $('dpv').textContent = inr(dp); $('dpp').textContent = '(' + dpPct + '%)';
+  $('emi').innerHTML = inr(emi) + ' <small>/ mahina</small>';
+  $('emi2').textContent = inr(emi) + '/mahina'; $('emi2s').textContent = m.n.replace(/^(Toyota|Urban Cruiser|Innova) /, '') + ' · ' + years + ' saal · ' + dpPct + '% DP';
+  $('loan').textContent = lakh(loan); $('int').textContent = lakh(interest); $('tot').textContent = lakh(total);
+  const tp = total ? loan / total * 100 : 100; $('bp').style.width = tp + '%'; $('bn').style.width = (100 - tp) + '%';
+  [...$('years').children].forEach(b => b.setAttribute('aria-pressed', +b.textContent === years));
+  const msg = 'Namaste Planet Toyota, mujhe ' + v.v + ' ke liye car loan chahiye. Down payment ' + inr(dp) + ', ' + years + ' saal, EMI lagbhag ' + inr(emi) + '.';
+  $('wa').href = 'https://wa.me/' + WA + '?text=' + encodeURIComponent(msg);
+  $('op').href = 'https://wa.me/' + WA + '?text=' + encodeURIComponent('Namaste Planet Toyota, mujhe ' + v.v + ' ka on-road price chahiye.');
+}
+ms.onchange = () => { fillVariants(); draw(); };
+vs.onchange = draw; $('dp').oninput = draw; $('rate').oninput = draw;
+fillVariants(); draw();
+</script>
+</body>
+</html>
