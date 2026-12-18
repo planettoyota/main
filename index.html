@@ -272,8 +272,8 @@ table.ax{border-collapse:separate;border-spacing:0;font-size:13px;min-width:100%
   </div>
   <form id="loginForm" class="card pad" autocomplete="on">
     <div id="loginMsg" class="msg" hidden></div>
-    <label>Your name
-      <select id="li-id" name="username" required><option value="">Loading names…</option></select>
+    <label>Mobile number or Employee ID
+      <input id="li-id" name="username" autocomplete="username" autocapitalize="off" spellcheck="false" required placeholder="e.g. 98xxxxxxxx">
     </label>
     <label>Password
       <div class="pw">
@@ -420,25 +420,14 @@ function showLogin(msg){
   show('v-login');
   loadStaff();
 }
-let staff = [];
-function fillStaff(failed){
-  const sel = $('#li-id'); let last = '';
-  try { last = localStorage.getItem(KEY + '_who') || ''; } catch(e){}
-  const keep = sel.value || last;
-  sel.innerHTML = '<option value="">' + (staff.length ? 'Select your name' : failed ? 'Could not load names. Tap to retry.' : 'Loading names…') + '</option>' +
-    staff.map(s => `<option value="${esc(s.id)}">${esc(s.name)}${s.mobile ? ' · ' + esc(s.mobile) : ''}</option>`).join('');
-  if (staff.some(s => s.id === keep)) sel.value = keep;      // this phone remembers who used it last
+// 18 Dec 2026: no list of names on the login page (anyone with the link could see who works here). Staff type their
+// mobile number or employee ID; this phone remembers what was typed last.
+function fillStaff(){
+  const i = $('#li-id'); if (i.value) return;
+  try { i.value = localStorage.getItem(KEY + '_login') || ''; } catch(e){}
+  try { localStorage.removeItem(KEY + '_staff'); localStorage.removeItem(KEY + '_who'); } catch(e){}   // the old saved name list
 }
-async function loadStaff(){
-  try { staff = JSON.parse(localStorage.getItem(KEY + '_staff') || '[]'); } catch(e){ staff = []; }
-  fillStaff();
-  if (!CONFIGURED) return;
-  try { const r = await api('staffList'); staff = r.staff || [];
-        try { localStorage.setItem(KEY + '_staff', JSON.stringify(staff)); } catch(e){}
-        fillStaff(); }
-  catch(e){ fillStaff(true); }
-}
-$('#li-id').addEventListener('pointerdown', () => { if (!staff.length) loadStaff(); });
+function loadStaff(){ fillStaff(); }
 function showChange(forced){
   $('#ch-title').textContent = forced ? 'Set your password' : 'Change password';
   $('#ch-note').textContent = forced
@@ -462,7 +451,7 @@ $('#loginForm').addEventListener('submit', e => {
     try {
       const r = await api('login', { id:$('#li-id').value, password:$('#li-pw').value,
         device:(navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || '' });
-      try { localStorage.setItem(KEY + '_who', r.user.empId); } catch(e){}
+      try { localStorage.setItem(KEY + '_login', $('#li-id').value.trim()); } catch(e){}
       enter(r);
     } catch(err){ const m = $('#loginMsg'); m.textContent = err.message; m.hidden = false; }
   });
@@ -786,7 +775,7 @@ function appSheet(a){
     <button class="btn primary" data-act="saveApp" data-new="${isNew ? 1 : ''}">${isNew ? 'Add app' : 'Save'}</button>`);
 }
 function credSheet(u, temp, isNew){
-  creds = 'Planet Toyota Staff Portal\n' + portalLink() + '\n\nSelect your name in the list: ' + u.name + '\nTemporary password: ' + temp +
+  creds = 'Planet Toyota Staff Portal\n' + portalLink() + '\n\nName: ' + u.name + '\nLog in with: ' + (u.mobile ? 'your mobile number ' + u.mobile : 'your employee ID ' + u.empId) + '\nTemporary password: ' + temp +
           '\n\nYou will set your own password at first login.';
   openSheet(`
     <h3>${isNew ? 'Login created' : 'Password reset'}</h3>
@@ -824,7 +813,7 @@ function fpCodeSheet(){
 }
 function fpSentSheet(){
   openSheet(`<h3>Request sent</h3>
-    <p class="hint" style="margin:0 0 14px">The admin has been told that <b>${esc(FP.name)}</b> forgot the password. You will get a temporary password from the admin, then you set your own at login.</p>
+    <p class="hint" style="margin:0 0 14px">The admin has been told that the login <b>${esc(FP.name)}</b> forgot the password. You will get a temporary password from the admin, then you set your own at login.</p>
     <button class="btn primary" data-act="closeSheet">OK</button>`);
 }
 async function fpAsk(btn, toAdmin){
@@ -838,11 +827,11 @@ async function fpAsk(btn, toAdmin){
 const ACT = {
 
   forgot(){
-    const sel = $('#li-id'), id = sel.value;
-    if (!id){ const m = $('#loginMsg'); m.textContent = 'Select your name in the list first, then tap "Forgot password?"'; m.hidden = false; sel.focus(); return; }
-    FP = { id, name: (sel.options[sel.selectedIndex].text || '').replace(/\s*[(•·–-].*$/, '').trim() };
+    const inp = $('#li-id'), id = inp.value.trim();
+    if (!id){ const m = $('#loginMsg'); m.textContent = 'Type your mobile number or employee ID first, then tap "Forgot password?"'; m.hidden = false; inp.focus(); return; }
+    FP = { id, name: id };
     openSheet(`<h3>Forgot password</h3>
-      <p class="hint" style="margin:0 0 14px">For <b>${esc(FP.name)}</b>. If your email is saved in the portal, you get a code by email and set a new password yourself. Otherwise the admin gets your request and gives you a temporary password.</p>
+      <p class="hint" style="margin:0 0 14px">For the login <b>${esc(FP.name)}</b>. If your email is saved in the portal, you get a code by email and set a new password yourself. Otherwise the admin gets your request and gives you a temporary password.</p>
       <button class="btn primary" data-act="fpGo">Continue</button>
       <button class="btn" data-act="closeSheet">Cancel</button>`);
   },
@@ -859,7 +848,6 @@ const ACT = {
       try { await api('resetWithCode', { id: FP.id, code, newPassword: a }); }
       catch(err){ bad(err.message); return; }
       const r = await api('login', { id: FP.id, password: a, device:(navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || '' });
-      try { localStorage.setItem(KEY + '_who', r.user.empId); } catch(e){}
       closeSheet(); FP = null; toast('Password changed'); enter(r);
     });
   },
