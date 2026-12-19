@@ -352,8 +352,8 @@ function peopleHtml(){
   const T = teamsOf(), head = `<tr><th>Name</th>${COLS.map(c => `<th>${c[0]}</th>`).join('')}</tr>`;
   let body = '';
   if (D.level === 'dealership' && Object.keys(T).length) {
-    Object.keys(T).sort().forEach(t => { body += `<tr class="team click" data-scope="team:${esc(t)}"><td>Team ${esc(t)}</td>${cells(sum(T[t]))}</tr>` + T[t].map(r => `<tr class="click" data-scope="${esc(r.name)}"><td>${esc(r.name)}${r.active ? '' : ' <span class="chip">left</span>'}</td>${cells(r)}</tr>`).join(''); });
-    const rest = D.rows.filter(r => !r.tl); if (rest.length) body += `<tr class="team"><td>Others</td>${cells(sum(rest))}</tr>` + rest.map(r => `<tr class="click" data-scope="${esc(r.name)}"><td>${esc(r.name)}${r.active ? '' : ' <span class="chip">left</span>'}</td>${cells(r)}</tr>`).join('');
+    Object.keys(T).sort().forEach(t => { body += `<tr class="team click" data-scope="team:${esc(t)}"><td>Team ${esc(t)}</td>${cells(sum(T[t]))}</tr>` + T[t].map(r => `<tr class="click" data-scope="${esc(r.name)}"><td>${esc(r.name)}${r.active || r.noSo ? '' : ' <span class="chip">left</span>'}</td>${cells(r)}</tr>`).join(''); });
+    const rest = D.rows.filter(r => !r.tl); if (rest.length) body += `<tr class="team"><td>Others</td>${cells(sum(rest))}</tr>` + rest.map(r => `<tr class="click" data-scope="${esc(r.name)}"><td>${esc(r.name)}${r.active || r.noSo ? '' : ' <span class="chip">left</span>'}</td>${cells(r)}</tr>`).join('');
   } else body = D.rows.map(r => `<tr class="click" data-scope="${esc(r.name)}"><td>${esc(r.name)}${r.name === D.me ? ' (me)' : ''}</td>${cells(r)}</tr>`).join('');
   body += `<tr class="total"><td>${D.level === 'dealership' ? 'Dealership' : 'Team'} total</td>${cells(sum(D.rows))}</tr>`;
   return `<div class="tools"><button class="btn sm" data-act="xls">⬇ Download Excel</button><span class="hint" style="align-self:center">Tap a name to open their scorecard. Green: on pace for the target; red: well behind.</span></div><div class="tw"><table class="t">${head}${body}</table></div>`;
