@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pay Planet Toyota</title>
+<meta name="robots" content="noindex">
+<style>
+  :root { --ink:#1b1f24; --mute:#5f6b78; --line:#e3e6ea; --red:#c8102e; --bg:#f4f5f7; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.45 -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+  .wrap { max-width:440px; margin:0 auto; padding:20px 16px 40px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:16px; padding:22px 20px; }
+  .brand { font-weight:700; font-size:18px; letter-spacing:.2px; }
+  .brand span { color:var(--red); }
+  .for { color:var(--mute); margin-top:14px; font-size:14px; }
+  .item { font-size:17px; font-weight:600; margin-top:2px; }
+  .amt { font-size:40px; font-weight:800; margin:14px 0 4px; letter-spacing:-.5px; }
+  .gst { color:var(--mute); font-size:13px; }
+  .pay { display:block; text-align:center; background:var(--red); color:#fff; text-decoration:none; font-weight:700; font-size:17px; padding:15px; border-radius:12px; margin-top:20px; }
+  .pay:focus-visible, .copy:focus-visible { outline:3px solid #f4b400; outline-offset:2px; }
+  .or { text-align:center; color:var(--mute); font-size:13px; margin:20px 0 10px; }
+  #qr { display:flex; justify-content:center; padding:12px; border:1px solid var(--line); border-radius:12px; background:#fff; }
+  .upi { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:12px; padding:10px 12px; background:var(--bg); border-radius:10px; font-size:14px; }
+  .upi b { word-break:break-all; }
+  .copy { border:1px solid var(--line); background:#fff; border-radius:8px; padding:6px 12px; font-size:13px; cursor:pointer; }
+  ol { padding-left:20px; margin:18px 0 0; color:var(--ink); font-size:15px; }
+  ol li { margin:6px 0; }
+  .foot { text-align:center; color:var(--mute); font-size:12.5px; margin-top:18px; }
+  .err { color:var(--red); font-weight:600; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="card" id="card">
+    <div class="brand">Planet <span>Toyota</span>, Narnaul</div>
+    <div class="for">Payment for</div>
+    <div class="item" id="item">Toyota Extended Warranty</div>
+    <div class="amt" id="amt"></div>
+    <div class="gst">GST included</div>
+    <a class="pay" id="pay" href="#">Pay with UPI app</a>
+    <div class="or">or scan this QR code from another phone</div>
+    <div id="qr" aria-label="UPI QR code"></div>
+    <div class="upi"><span>UPI ID: <b id="vpa"></b></span><button class="copy" id="copy" type="button">Copy</button></div>
+    <ol>
+      <li>Kripya upar diye button se payment kijiye (GPay, PhonePe, Paytm ya koi bhi UPI app).</li>
+      <li>Payment ke baad uska <b>screenshot</b> WhatsApp chat mein bhej dijiye.</li>
+      <li>Payment check hote hi aapko WhatsApp par confirmation mil jaayega.</li>
+    </ol>
+  </div>
+  <div class="foot">Sanghi Autoplex Pvt. Ltd. (Planet Toyota), Narnaul</div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+  // Payment page for sales on WhatsApp (20 Dec 2026): ?a=amount&n=what it is for&r=reference
+  var VPA = 'paytm.s4dnpf8@pty', NAME = 'Planet Toyota';
+  var q = new URLSearchParams(location.search), a = Number(q.get('a')), n = (q.get('n') || 'Toyota Extended Warranty').slice(0, 60), r = (q.get('r') || '').replace(/[^A-Za-z0-9-]/g, '').slice(0, 20);
+  document.getElementById('vpa').textContent = VPA;
+  if (!(a > 0 && a < 1000000)) {
+    document.getElementById('amt').innerHTML = '<span class="err">This payment link is not complete.</span>';
+    document.getElementById('pay').style.display = 'none'; document.getElementById('qr').style.display = 'none';
+  } else {
+    var amt = a.toFixed(2), note = (n + (r ? ' ' + r : '')).slice(0, 50);
+    document.getElementById('item').textContent = n;
+    document.getElementById('amt').textContent = '₹' + Math.round(a).toLocaleString('en-IN');
+    var upi = 'upi://pay?pa=' + VPA + '&pn=' + encodeURIComponent(NAME) + '&am=' + amt + '&cu=INR&tn=' + encodeURIComponent(note);
+    document.getElementById('pay').href = upi;
+    try { new QRCode(document.getElementById('qr'), { text: upi, width: 220, height: 220, correctLevel: QRCode.CorrectLevel.M }); } catch (e) { document.getElementById('qr').textContent = 'UPI ID: ' + VPA; }
+  }
+  document.getElementById('copy').onclick = function () {
+    try { navigator.clipboard.writeText(VPA); this.textContent = 'Copied'; } catch (e) {}
+  };
+</script>
+</body>
+</html>
