@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Planet Toyota - HR</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#17191E">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="HR">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F3F4F6;--card:#fff;--ink:#17191E;--mut:#6B7079;--line:#E3E5E9;--soft:#EEF0F3;--red:#C8102E;--graphite:#17191E;--graphite-2:#22252C;--silver:#C9CDD3;
+  --ok:#1E7A4C;--okbg:#E3F3EA;--warn:#9A5B06;--warnbg:#FBF0DC;--bad:#B3261E;--badbg:#FBE5E3;--blue:#1D4F91;--bluebg:#E4ECF8;
+  --shadow:0 1px 1px rgba(23,25,30,.04),0 10px 30px -12px rgba(23,25,30,.18);--gut:max(16px,calc(50vw - 560px))}
+@media (prefers-color-scheme:dark){:root{--bg:#0F1114;--card:#181B20;--ink:#F1F2F4;--mut:#9AA0AA;--line:#2A2E35;--soft:#20242A;--graphite:#0B0C0F;--graphite-2:#16181D;
+  --okbg:#14301F;--ok:#5FD08F;--warnbg:#33260F;--warn:#E9B25C;--badbg:#3A1714;--bad:#F08A80;--bluebg:#16243A;--blue:#8DB4EC;--shadow:0 1px 1px rgba(0,0,0,.3),0 14px 34px -14px rgba(0,0,0,.6)}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);overflow-x:hidden}
+body{font:15px/1.45 Manrope,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;font-feature-settings:"tnum" 1;min-height:100dvh}
+h1,h2,h3,h4,p{margin:0}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:inherit}
+.hide{display:none!important}
+:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.band{position:relative;background:radial-gradient(120% 90% at 85% -10%,rgba(255,255,255,.12),rgba(255,255,255,0) 55%),linear-gradient(180deg,var(--graphite-2),var(--graphite));
+  color:#F4F5F7;padding:calc(18px + env(safe-area-inset-top)) var(--gut) 0}
+.band .row1{display:flex;align-items:center;gap:10px}
+.brand{display:flex;align-items:center;gap:10px;font-size:13px;font-weight:600;color:var(--silver);flex:1;min-width:0}
+.brand i{width:22px;height:22px;border-radius:6px;background:var(--red);display:grid;place-items:center;font:800 10px/1 Manrope,sans-serif;color:#fff;font-style:normal}
+.brand span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.iconbtn{border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.06);color:#fff;border-radius:10px;padding:7px 11px;font-size:13px;font-weight:600}
+.queue{display:flex;align-items:flex-end;gap:22px;margin-top:18px;flex-wrap:wrap}
+.queue .big{font-size:52px;font-weight:800;letter-spacing:-.04em;line-height:.95}
+.queue .big small{display:block;font-size:13px;font-weight:500;letter-spacing:0;color:var(--silver);margin-top:8px}
+.queue .split{display:flex;gap:18px;padding-bottom:4px}
+.queue .split div{font-size:13px;color:var(--silver)}
+.queue .split b{display:block;font-size:20px;color:#fff;font-weight:700}
+.tabs{display:flex;gap:4px;margin-top:20px;overflow-x:auto;scrollbar-width:none;position:relative}
+.tabs::-webkit-scrollbar{display:none}
+.tabs::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;background:linear-gradient(90deg,var(--red),rgba(200,16,46,.5) 40%,rgba(200,16,46,0))}
+.tabs button{border:0;background:none;color:var(--silver);padding:10px 12px 12px;font-weight:600;font-size:14px;white-space:nowrap;border-bottom:2px solid transparent;position:relative;z-index:1}
+.tabs button.on{color:#fff;border-bottom-color:#fff}
+.tabs button em{font-style:normal;font-size:12px;background:rgba(255,255,255,.12);border-radius:20px;padding:1px 7px;margin-left:6px}
+.chip{display:inline-block;font-size:12px;font-weight:600;border-radius:20px;padding:2px 9px;background:var(--soft);color:var(--mut);white-space:nowrap}
+.chip.ok{background:var(--okbg);color:var(--ok)}.chip.warn{background:var(--warnbg);color:var(--warn)}.chip.bad{background:var(--badbg);color:var(--bad)}.chip.blue{background:var(--bluebg);color:var(--blue)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-weight:700;text-decoration:none;color:var(--ink)}
+.btn.pri{background:var(--graphite);border-color:var(--graphite);color:#fff}
+.btn.call{background:var(--ok);border-color:var(--ok);color:#fff;flex:1}
+.btn.wa{background:#1FA855;border-color:#1FA855;color:#fff}
+.btn.sm{min-height:36px;padding:0 12px;font-size:14px}
+.btn:disabled{opacity:.5}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--graphite);color:#fff;padding:11px 16px;border-radius:12px;font-weight:600;font-size:14px;z-index:50;max-width:90vw;box-shadow:var(--shadow)}
+#busy{position:fixed;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,transparent,var(--red),transparent);background-size:50% 100%;animation:bz 1s linear infinite;z-index:60}
+@keyframes bz{from{background-position:-50% 0}to{background-position:150% 0}}
+@media (prefers-reduced-motion:reduce){#busy{animation:none;background:var(--red)}}
+#gate{position:fixed;inset:0;z-index:99;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:28px;text-align:center}
+#gate b{font-size:19px}#gate p{color:var(--mut);max-width:320px;margin:8px 0 20px}
+
+.wrap{padding:16px var(--gut) 40px}
+.hero{display:flex;align-items:flex-end;gap:26px;margin-top:18px;flex-wrap:wrap}
+.hero .big{font-size:52px;font-weight:800;letter-spacing:-.04em;line-height:.95}
+.hero .big span{font-size:24px;color:var(--silver);font-weight:700;letter-spacing:-.01em}
+.hero .big small{display:block;font-size:13px;font-weight:500;letter-spacing:0;color:var(--silver);margin-top:8px}
+.hero .split{display:flex;gap:20px;padding-bottom:4px;flex-wrap:wrap}
+.hero .split div{font-size:13px;color:var(--silver)}.hero .split b{display:block;font-size:20px;color:#fff;font-weight:700}
+.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+.bar h2{font-size:18px;font-weight:800;flex:1;min-width:180px}
+.mnav{display:flex;gap:6px;align-items:center}
+select.scope{min-height:40px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:0 10px;font-weight:600;max-width:100%}
+.sec{font-size:13px;font-weight:700;color:var(--mut);margin:22px 2px 10px}
+.tgts{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
+.tg{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;box-shadow:var(--shadow)}
+.tg span{display:block;font-size:13px;color:var(--mut);font-weight:600}
+.tg b{display:block;font-size:26px;font-weight:800;letter-spacing:-.02em;margin-top:2px}
+.tg b small{font-size:14px;color:var(--mut);font-weight:600;letter-spacing:0}
+.meter{height:6px;border-radius:4px;background:var(--soft);margin-top:10px;overflow:hidden;position:relative}
+.meter i{display:block;height:100%;border-radius:4px;background:var(--ink)}
+.meter.ok i{background:var(--ok)}.meter.warn i{background:var(--warn)}.meter.bad i{background:var(--bad)}
+.meter em{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--mut);opacity:.6}
+.tg .pace{font-size:12px;color:var(--mut);margin-top:6px}
+.ranks{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+.grid4{display:grid;gap:12px}
+@media (min-width:900px){.grid4{grid-template-columns:1fr 1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:var(--shadow)}
+.card h3{font-size:16px;font-weight:800;margin-bottom:12px}
+.funnel .st{display:grid;grid-template-columns:120px 1fr 52px;gap:10px;align-items:center;margin-bottom:9px;font-size:14px}
+.funnel .st .bx{height:22px;border-radius:6px;background:var(--soft);overflow:hidden}
+.funnel .st .bx i{display:block;height:100%;background:var(--ink);border-radius:6px;min-width:3px}
+.funnel .st:last-child .bx i{background:var(--red)}
+.funnel .st b{text-align:right}
+.kv{display:grid;grid-template-columns:1fr auto;gap:0;font-size:14px}
+.kv div{padding:9px 0;border-top:1px solid var(--line)}.kv div:nth-child(-n+2){border-top:0}
+.kv .v{text-align:right;font-weight:700}.kv .v small{color:var(--mut);font-weight:600;margin-left:6px}
+.kv .bad{color:var(--bad)}.kv .ok{color:var(--ok)}
+.why{margin-top:10px;font-size:13px;color:var(--mut)}
+.trend svg{width:100%;height:auto;display:block}
+.trend .lg{display:flex;gap:14px;font-size:13px;color:var(--mut);margin-top:6px}.trend .lg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.tw{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow)}
+table.t{width:100%;border-collapse:collapse;font-size:14px;min-width:820px}
+table.t th{position:sticky;top:0;background:var(--card);text-align:right;font-size:12px;font-weight:700;color:var(--mut);padding:10px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+table.t th:first-child,table.t td:first-child{text-align:left}
+table.t td{padding:10px 10px;border-top:1px solid var(--line);text-align:right;white-space:nowrap}
+table.t tr.click{cursor:pointer}table.t tr.click:hover td{background:var(--soft)}
+table.t tr.team td{background:var(--soft);font-weight:800}
+table.t tr.total td{font-weight:800;border-top:2px solid var(--ink)}
+table.t td small{display:block;color:var(--mut);font-size:12px;font-weight:600}
+table.t .lo{color:var(--bad);font-weight:700}table.t .hi{color:var(--ok);font-weight:700}
+table.t input{width:86px;min-height:36px;border:1px solid var(--line);border-radius:8px;background:var(--card);padding:0 8px;text-align:right}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}
+.empty{background:var(--card);border:1px dashed var(--line);border-radius:14px;padding:30px;text-align:center;color:var(--mut)}
+.hint{font-size:13px;color:var(--mut)}
+.clist{display:grid;gap:12px}@media (min-width:1000px){.clist{grid-template-columns:1fr 1fr}}
+.cc.done{opacity:.85}.cch{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.cc ul.why{margin:10px 0;padding-left:18px;font-size:14px;color:var(--bad)}
+.kv.ev{font-size:13px}
+.ccf{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-top:12px}
+.ccf label{font-size:12px;font-weight:700;color:var(--mut);display:flex;flex-direction:column;gap:4px}
+.ccf select,.ccf input{min-height:40px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:0 10px;font:inherit;font-size:14px}
+.ccf input{flex:1;min-width:180px}
+table.mini{width:100%;border-collapse:collapse;font-size:14px}
+table.mini th{text-align:right;font-size:12px;color:var(--mut);font-weight:700;padding:6px 6px}table.mini th:first-child,table.mini td:first-child{text-align:left}
+table.mini td{text-align:right;padding:8px 6px;border-top:1px solid var(--line);vertical-align:top}table.mini tr.sep td{border-top:2px solid var(--line)}
+small.up{color:var(--ok);font-weight:700;font-size:12px}small.dn{color:var(--bad);font-weight:700;font-size:12px}
+details.pl{margin-top:10px}details.pl summary{cursor:pointer;font-weight:700;font-size:14px}
+#printbox{display:none}
+@media print{
+  body.printing>*:not(#printbox){display:none!important}body.printing #printbox{display:block}
+  body:not(.printing) .band .row1,body:not(.printing) .tabs,body:not(.printing) .bar .btn,body:not(.printing) select.scope,body:not(.printing) #toast{display:none!important}
+  body{background:#fff}.card,.tg{box-shadow:none;break-inside:avoid}.ppage{break-after:page;padding:0 4mm}.ppage:last-child{break-after:auto}
+  .phead{display:flex;justify-content:space-between;font-size:11px;color:#555;border-bottom:1px solid #ccc;padding-bottom:6px;margin-bottom:10px}
+  .ppage h1{font-size:22px;margin:4px 0 10px}.pkpi{display:flex;gap:24px;margin-bottom:6px}.pkpi span{display:block;font-size:11px;color:#555}.pkpi b{font-size:20px}
+  .grid4{grid-template-columns:1fr 1fr!important}.tgts{grid-template-columns:repeat(5,1fr)!important}
+}
+
+/* HR */
+.wrap{padding:16px var(--gut) 40px}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.filters select,.filters input{min-height:40px;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:0 10px}
+.filters input{flex:1;min-width:160px}
+.posts{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-bottom:14px}
+.pcard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;text-align:left;cursor:pointer}
+.pcard.on{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.pcard b{display:block;font-size:22px;font-weight:800}
+.pcard span{font-size:12.5px;color:var(--mut);display:block;line-height:1.3}
+.cand{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:10px;box-shadow:var(--shadow)}
+.cand .top{display:flex;gap:10px;align-items:flex-start;justify-content:space-between}
+.cand h3{font-size:16px}
+.cand .sub{font-size:13px;color:var(--mut);margin-top:2px}
+.cand dl{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:13.5px;margin:10px 0 0}
+.cand dt{color:var(--mut)}.cand dd{margin:0;overflow-wrap:anywhere}
+.cand .acts{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.cand .acts .btn{flex:1;min-width:90px}
+.edit{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px;padding-top:12px;border-top:1px dashed var(--line)}
+.edit label{font-size:12.5px;color:var(--mut);display:flex;flex-direction:column;gap:4px}
+.edit select,.edit input,.edit textarea{min-height:40px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--card);font:inherit;color:inherit}
+.edit .full{grid-column:1/-1}
+.edit textarea{min-height:60px;resize:vertical}
+.empty{background:var(--card);border:1px dashed var(--line);border-radius:14px;padding:28px;text-align:center;color:var(--mut)}
+#gate{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:24px;text-align:center;z-index:70}
+#gate.hide{display:none}
+.links{font-size:13px;color:var(--mut);margin-top:16px}
+.links a{color:var(--blue)}
+</style>
+</head>
+<body>
+<div id="gate"><b>Checking your login…</b><p>Please wait.</p></div>
+<div id="busy" class="hide"></div>
+<header class="band">
+  <div class="row1"><div class="brand"><i>PT</i><span id="who">HR</span></div><button class="iconbtn" id="refresh">Refresh</button><button class="iconbtn" id="portal">Portal</button></div>
+  <div class="queue" id="hero"></div>
+  <nav class="tabs" id="tabs" aria-label="View"><button class="on">Candidates</button></nav>
+</header>
+<main class="wrap"><div class="posts" id="posts"></div><div class="filters" id="filters"></div><div id="list"></div><div class="links" id="links"></div></main>
+<div id="toast" class="hide" role="status"></div>
+<script>
+'use strict';
+const API = 'https://script.google.com/macros/s/AKfycbzXfD9Cc88ABMVRNXUP71AwsPGGTbUgVxCUOuYq7eyvQ6ZwwSjC4J9sd-V8XvT8WRnB8A/exec';   // same Apps Script as New Vehicle Billing
+const PORTAL = 'https://planettoyota.github.io/main/';
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let D = null, POST = '', ST = 'open', Q = '', OPEN = '';
+const DONE = ['Joined', 'Not suitable', 'Not interested'];
+const CHIP = {New: 'blue', Called: '', 'Not reachable': 'warn', 'Interview fixed': 'warn', 'Interview done': '', Selected: 'ok', Joined: 'ok', 'Not suitable': 'bad', 'Not interested': 'bad'};
+
+function sess(){ try { return JSON.parse(localStorage.getItem('pt_portal') || 'null') || {}; } catch (e) { return {}; } }
+const tok = () => sess().token || '';
+function jsonp(action, data){
+  return new Promise((res, rej) => {
+    const cb = 'cb' + Date.now() + Math.floor(Math.random() * 1e6), s = document.createElement('script');
+    const done = () => { clearTimeout(t); delete window[cb]; s.remove(); };
+    const t = setTimeout(() => { done(); rej(new Error('The server did not respond. Please check the internet and try again.')); }, 60000);
+    window[cb] = r => { done(); if (r && r.ok) res(r); else rej(new Error(r && r.error === 'Unknown action' ? 'The server is being updated. Please try again in a few minutes.' : (r && r.error) || 'Error')); };
+    s.onerror = () => { done(); rej(new Error('No connection to the server. Please check the internet and try again.')); };
+    s.src = API + '?action=' + action + '&callback=' + cb + '&n=' + Date.now() + '&payload=' + encodeURIComponent(JSON.stringify(Object.assign({ptk: tok()}, data || {})));
+    document.head.appendChild(s);
+  });
+}
+let busyN = 0;
+async function run(fn){ busyN++; $('busy').classList.remove('hide'); try { return await fn(); } catch (e) { toast(e.message, 6500); } finally { if (!--busyN) $('busy').classList.add('hide'); } }
+let tt; function toast(m, ms = 2600){ const t = $('toast'); t.textContent = m; t.classList.remove('hide'); clearTimeout(tt); tt = setTimeout(() => t.classList.add('hide'), ms); }
+function gate(title, msg){ const g = $('gate'); g.classList.remove('hide'); g.innerHTML = `<b>${esc(title)}</b><p>${esc(msg)}</p><button class="btn pri" onclick="location.reload()">Try again</button><button class="btn" onclick="location.href=PORTAL">Go to Staff Portal</button>`; }
+
+const todayIst = () => new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 10);
+const ago = at => { const d = Math.round((Date.parse(todayIst()) - Date.parse(String(at).slice(0, 10))) / 864e5); return isNaN(d) ? '' : d <= 0 ? 'today' : d === 1 ? 'yesterday' : d + ' days ago'; };
+const fmtIv = s => { const m = String(s || '').match(/^(\d{4}-\d{2}-\d{2})[ T](\d{2}):(\d{2})/); if (!m) return s; const h = +m[2]; return fmtAt(m[1]) + ', ' + (h % 12 || 12) + ':' + m[3] + (h < 12 ? ' am' : ' pm'); };
+const fmtAt = at => { const m = String(at).match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? `${+m[3]} ${['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+m[2] - 1]}` : at; };
+const isDone = r => DONE.includes(r.Status);
+
+function render(){
+  const R = D.rows, act = R.filter(r => !isDone(r));
+  $('who').textContent = 'HR · ' + D.me;
+  const nw = R.filter(r => r.Status === 'New' || !r.Status).length, iv = R.filter(r => r.Status === 'Interview fixed').length, sel = R.filter(r => r.Status === 'Selected' || r.Status === 'Joined').length;
+  $('hero').innerHTML = `<div class="big">${R.length}<small>applications in all</small></div><div class="split"><div><b>${nw}</b>new, not called yet</div><div><b>${iv}</b>interviews fixed</div><div><b>${sel}</b>selected / joined</div></div>`;
+  const posts = Array.from(new Set(D.posts.concat(R.map(r => r.Post)))).filter(Boolean);
+  $('posts').innerHTML = `<button class="pcard ${POST ? '' : 'on'}" data-post=""><b>${act.length}</b><span>All posts (open applications)</span></button>` +
+    posts.map(p => { const n = act.filter(r => r.Post === p).length, nn = R.filter(r => r.Post === p && (r.Status === 'New' || !r.Status)).length;
+      return `<button class="pcard ${POST === p ? 'on' : ''}" data-post="${esc(p)}"><b>${n}</b><span>${esc(p)}${nn ? ` · ${nn} new` : ''}${D.open.includes(p) ? '' : ' · closed'}</span></button>`; }).join('');
+  $('filters').innerHTML = `<select id="fst" aria-label="Status"><option value="open">Open applications</option><option value="">All statuses</option>${D.statuses.map(s => `<option ${ST === s ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select>` +
+    `<input id="fq" type="search" placeholder="Search name, mobile, town, company" value="${esc(Q)}">`;
+  $('fst').value = ST;
+  const q = Q.toLowerCase();
+  const L = R.filter(r => (!POST || r.Post === POST) && (ST === 'open' ? !isDone(r) : !ST || (r.Status || 'New') === ST) &&
+    (!q || [r.Name, r.Mobile, r.Address, r.LastCompany, r.Qualification, r.ID].join(' ').toLowerCase().includes(q)));
+  $('list').innerHTML = L.length ? L.map(card).join('') : `<div class="empty">${R.length ? 'No candidates match this filter.' : 'No applications yet. They will appear here as soon as someone applies on the careers page.'}</div>`;
+  $('links').innerHTML = `Full sheet: <a href="${esc(D.sheet)}" target="_blank" rel="noopener">Planet Toyota - Candidates</a>${D.folder ? ` · CVs: <a href="${esc(D.folder)}" target="_blank" rel="noopener">Recruitment folder</a>` : ''}`;
+}
+function card(r){
+  const st = r.Status || 'New', mob = String(r.Mobile || '').replace(/\D/g, '').slice(-10), open = OPEN === r.ID;
+  const rows = [['Applied', `${fmtAt(r.At)} (${ago(r.At)})`], ['Experience', r.Experience], ['Qualification', r.Qualification], ['Last company', r.LastCompany], ['Salary', [r.CurrentSalary && 'now ' + r.CurrentSalary, r.ExpectedSalary && 'expects ' + r.ExpectedSalary].filter(Boolean).join(' · ')],
+    ['Can join', r.NoticePeriod], ['Address', r.Address], ['Email', r.Email], ['Heard from', r.Source], ['Their note', r.Note], ['Interview', fmtIv(r.Interview)], ['HR remarks', r.HRNote],
+    ['Updated', r.StatusBy ? `${r.StatusBy}, ${fmtAt(r.StatusAt)}` : '']].filter(x => x[1]);
+  const wa = `https://wa.me/91${mob}?text=${encodeURIComponent(`Namaste ${String(r.Name).split(' ')[0]} ji, Planet Toyota, Narnaul se baat kar rahe hain. Aapne ${r.Post} ke liye apply kiya tha. Kripya bataiye, aapse baat karne ka sahi samay kya rahega?`)}`;
+  return `<article class="cand" data-id="${esc(r.ID)}">
+    <div class="top"><div><h3>${esc(r.Name)}</h3><div class="sub">${esc(r.Post)} · ${esc(r.ID)}</div></div><span class="chip ${CHIP[st] || ''}">${esc(st)}</span></div>
+    <dl>${rows.map(x => `<dt>${esc(x[0])}</dt><dd>${esc(x[1])}</dd>`).join('')}</dl>
+    <div class="acts"><a class="btn call sm" href="tel:+91${mob}">Call ${esc(mob)}</a><a class="btn wa sm" href="${wa}" target="_blank" rel="noopener">WhatsApp</a>${r.CV ? `<a class="btn sm" href="${esc(r.CV)}" target="_blank" rel="noopener">CV</a>` : ''}<button class="btn sm" data-edit="${esc(r.ID)}">${open ? 'Close' : 'Update'}</button></div>
+    ${open ? `<div class="edit"><label>Status<select id="e-st">${D.statuses.map(s => `<option ${s === st ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select></label>
+      <label>Interview date &amp; time<input id="e-iv" type="datetime-local" value="${esc(ivVal(r.Interview))}"></label>
+      <label class="full">HR remarks<textarea id="e-nt" placeholder="e.g. Good communication, asked for 18k, second round with GM">${esc(r.HRNote || '')}</textarea></label>
+      <button class="btn pri full" data-save="${esc(r.ID)}">Save</button></div>` : ''}
+  </article>`;
+}
+const ivVal = s => { const m = String(s || '').match(/^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2})/); return m ? m[1] + 'T' + m[2] : ''; };
+async function load(){ D = await jsonp('hrCandidates'); render(); }
+
+document.addEventListener('click', e => {
+  const p = e.target.closest('[data-post]'); if (p) { POST = p.dataset.post; render(); return; }
+  const ed = e.target.closest('[data-edit]'); if (ed) { OPEN = OPEN === ed.dataset.edit ? '' : ed.dataset.edit; render(); return; }
+  const sv = e.target.closest('[data-save]');
+  if (sv) run(async () => {
+    const iv = $('e-iv').value.replace('T', ' ');
+    const r = await jsonp('hrCandSave', {id: sv.dataset.save, status: $('e-st').value, interview: iv, note: $('e-nt').value.trim()});
+    const i = D.rows.findIndex(x => x.ID === sv.dataset.save); if (i >= 0) D.rows[i] = r.row;
+    OPEN = ''; render(); toast('Saved');
+  });
+});
+document.addEventListener('change', e => { if (e.target.id === 'fst') { ST = e.target.value; render(); } });
+document.addEventListener('input', e => { if (e.target.id === 'fq') { Q = e.target.value; const pos = e.target.selectionStart; render(); const f = $('fq'); f.focus(); f.setSelectionRange(pos, pos); } });
+$('refresh').onclick = () => run(load);
+$('portal').onclick = () => location.href = PORTAL;
+(async () => {
+  if (!tok()) { gate('Please log in', 'Kindly open HR from the Staff Portal.'); return; }
+  try { await load(); $('gate').classList.add('hide'); }
+  catch (e) { gate('Could not open HR', e.message); }
+})();
+</script>
+</body>
+</html>

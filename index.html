@@ -498,9 +498,13 @@ const hasWork = () => S.apps.some(a => ['BILLING', 'ENQ', 'CALLS'].includes(a.id
 const PERF_URL = 'https://planettoyota.github.io/main/performance.html';   // kept in the main repository (no separate repository)
 const perfApp = () => S.apps.find(a => a.id === 'PERF' || /performance/i.test(a.name || ''));
 const isSales = () => S.apps.some(a => (a.id === 'ENQ' || a.id === 'BILLING') && /sales|team\s*lead|manager|owner|gm|guest\s*experience|executive|dealer\s*principal/i.test(a.role || ''));
+// HR (recruitment candidates, 21 Dec 2026): portal admins always get the tile; others when the admin gives them the HR app
+const HR_URL = 'https://planettoyota.github.io/main/hr.html';
+const hrApp = () => S.apps.find(a => a.id === 'HR' || /^\s*hr\b|recruit/i.test(a.name || '') || /\/hr\.html/i.test(a.url || ''));
 function myApps(){
   let L = calApp() || !hasWork() ? S.apps : S.apps.concat([{id: 'CALENDAR', name: 'Calendar', url: CAL_URL}]);
   if (!perfApp() && isSales()) L = L.concat([{id: 'PERF', name: 'Performance', url: PERF_URL}]);
+  if (!hrApp() && S.user && S.user.isAdmin) L = L.concat([{id: 'HR', name: 'HR', url: HR_URL}]);
   return L;
 }
 /* ---------- today on the calendar (29 Nov 2026) ---------- */
