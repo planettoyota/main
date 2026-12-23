@@ -136,7 +136,7 @@ async function run(fn){ busyN++; $('busy').classList.remove('hide'); try { retur
 let tt; function toast(m, ms = 2800){ const t = $('toast'); t.textContent = m; t.classList.remove('hide'); clearTimeout(tt); tt = setTimeout(() => t.classList.add('hide'), ms); }
 
 let INIT = null, JOBS = [], VIEW = 'today', CUR = null, FILTER = '', Q = '', NEWF = {};
-const isIns = j => /claim/i.test(j.PayType || ''), isCashless = j => /cashless/i.test(j.PayType || '');
+const isIns = j => /claim/i.test(j.PayType || ''), isCashless = j => /cashless/i.test(j.PayType || '') && !/non.?cashless/i.test(j.PayType || '');
 const PRE_SURVEY = ['Arrived', 'Customer documentation', 'Estimate created', 'Claim intimated', 'Surveyor appointed'];
 const flags = j => {
   const f = [];
@@ -265,7 +265,7 @@ function vJob(){
        .filter(Boolean).map(x => `<div class="money"><span style="color:var(--mut)">${esc(x[0])}</span><b>${x[0] === 'Bill no.' ? esc(x[1] || '-') : x[1] ? rs(x[1]) : '-'}</b></div>`).join('')}
     ${custDue > 0.5 ? `<div class="money"><span style="color:var(--bad);font-weight:800">Customer still to pay</span><b style="color:var(--bad)">${rs(custDue)}</b></div>` : ''}
     ${isCashless(j) && j.DeliveredAt && (+j.BillInsurer || +j.DoAmount) ? `<div class="money"><span style="color:var(--mut)">Insurer paid · TDS · short</span><b>${rs(j.InsRecd)} · ${rs(j.InsTDS)} · ${rs(j.InsShort)}</b></div><div class="money"><span style="font-weight:800">${j.insDue > 0 ? 'Due from insurer' : 'Insurer settled'}</span><b style="color:${j.insDue > 0 ? 'var(--warn)' : 'var(--ok)'}">${rs(j.insDue)}</b></div>
-       <button class="btn wide" type="button" data-edit="recd" style="margin-top:8px">Insurer payment received</button>` : ''}</div>
+       <button class="btn wide" type="button" data-edit="recd" style="margin-top:8px">Insurance payment received</button>` : ''}</div>
    <div class="card"><h2>Parts <small>${FILE.parts.filter(p => p.Status === 'Ordered').length} awaited</small></h2>
     ${FILE.parts.length ? FILE.parts.map(p => `<div class="row"><span class="l">${esc(p.Part)}${+p.Qty > 1 ? ' × ' + esc(p.Qty) : ''}<br><small style="color:var(--mut)">${p.Status === 'Received' ? 'Received ' + fd(p.ReceivedAt) : p.Status === 'Ordered' ? 'Ordered ' + fd(p.OrderedAt) : esc(p.Status)}</small></span>
       ${p.Status === 'Ordered' ? `<button class="btn" type="button" data-pr="${esc(p.Line)}">Received</button>` : p.Status === 'Received' ? '<span class="chip ok">Received</span>' : '<span class="chip">Not needed</span>'}</div>`).join('') : '<p class="empty">No parts entered.</p>'}
@@ -285,10 +285,10 @@ function move(to, note){
   const j = FILE.job;
   if (to === 'Estimate approved' && !(+j.Approved)) return editBox('money', 'Kindly enter the amount approved by the insurer, then move the car.');
   const S = j.stages, past = st => S.indexOf(to) >= S.indexOf(st) && S.indexOf(st) >= 0;
-  if (past('Bill submission') && !j.BillNo) return editBox('money', 'Kindly enter the bill number and amounts first.');
+  if ((past('Bill submission') || past('Bill generated')) && !j.BillNo) return editBox('money', 'Kindly enter the bill number and amounts first.');
   if (to === 'DO received' && !(+j.DoAmount)) return editBox('ins', 'Kindly enter the DO details from the insurer first.');
   if (to === 'Customer payment received' && (+j.BillCustomer || 0) - (+j.CustPaid || 0) - (+j.Advance || 0) > 0.5) return editBox('money', 'Kindly enter the amount the customer paid.');
-  if (to === 'Insurer payment received' && !(+j.InsRecd)) return editBox('recd', 'Kindly enter the payment received from the insurer.');
+  if (to === 'Insurance payment received' && !(+j.InsRecd)) return editBox('recd', 'Kindly enter the payment received from the insurer.');
   run(async () => { const r = await jsonp('bsMove', {id: j.ID, to, note: note || ''}); toast('Moved to ' + to + '.'); await openJob(j.ID); });
 }
 function pickStage(){
@@ -302,7 +302,7 @@ const EDIT = {
   ins: ['Insurance', [['Insurer', 'Insurer', 'ins'], ['PolicyNo', 'Policy no.'], ['ClaimNo', 'Claim no.'], ['ClaimAt', 'Claim intimated on', 'date'], ['Surveyor', 'Surveyor name'], ['SurveyorMob', 'Surveyor mobile', 'numeric'], ['SurveyorEmail', 'Surveyor email', 'email'], ['DoNo', 'DO no.', '', 2], ['DoDate', 'DO date', 'date', 2], ['DoAmount', 'DO amount (₹)', 'numeric', 2], ['SurveyAt', 'Survey date', 'date']]],
   money: ['Money', [['Estimate', 'Estimate (₹)', 'numeric'], ['Approved', 'Approved by insurer (₹)', 'numeric', 1], ['CustShare', 'Customer share (₹)', 'numeric', 1], ['Advance', 'Advance taken (₹)', 'numeric'],
     ['BillNo', 'Bill no.'], ['BillDate', 'Bill date', 'date'], ['BillInsurer', 'Bill: insurer part (₹)', 'numeric', 1], ['BillCustomer', 'Bill: customer part (₹)', 'numeric'], ['CustPaid', 'Customer paid at delivery (₹)', 'numeric']]],
-  recd: ['Insurer payment received', [['InsRecd', 'Amount received (₹)', 'numeric'], ['InsTDS', 'TDS deducted (₹)', 'numeric'], ['InsShort', 'Short payment / disallowed (₹)', 'numeric'], ['InsRecdAt', 'Date received', 'date'], ['InsUTR', 'UTR / reference']]]
+  recd: ['Insurance payment received', [['InsRecd', 'Amount received (₹)', 'numeric'], ['InsTDS', 'TDS deducted (₹)', 'numeric'], ['InsShort', 'Short payment / disallowed (₹)', 'numeric'], ['InsRecdAt', 'Date received', 'date'], ['InsUTR', 'UTR / reference']]]
 };
 function editBox(k, msg){
   const j = FILE.job, e = EDIT[k];
