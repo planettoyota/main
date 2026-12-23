@@ -136,7 +136,8 @@ async function run(fn){ busyN++; $('busy').classList.remove('hide'); try { retur
 let tt; function toast(m, ms = 2800){ const t = $('toast'); t.textContent = m; t.classList.remove('hide'); clearTimeout(tt); tt = setTimeout(() => t.classList.add('hide'), ms); }
 
 let INIT = null, JOBS = [], VIEW = 'today', CUR = null, FILTER = '', Q = '', NEWF = {};
-const isIns = j => /claim/i.test(j.PayType || '');
+const isIns = j => /claim/i.test(j.PayType || ''), isCashless = j => /cashless/i.test(j.PayType || '');
+const PRE_SURVEY = ['Arrived', 'Customer documentation', 'Estimate created', 'Claim intimated', 'Surveyor appointed'];
 const flags = j => {
   const f = [];
   if (j.late) f.push(['bad', dur(j.hoursInStage) + ' in ' + j.Stage]);
@@ -145,7 +146,7 @@ const flags = j => {
   if (j.partsWaiting) f.push(['warn', j.partsWaiting + ' part' + (j.partsWaiting > 1 ? 's' : '') + ' awaited']);
   return f;
 };
-const carCard = j => `<button class="car" type="button" data-open="${esc(j.ID)}"><span class="t"><span>${esc(j.RegNo)} · ${esc(j.Model || 'Toyota')}</span><span class="chip ${j.Status === 'Delivered' ? 'ok' : ''}">${esc(j.Status === 'Open' ? j.Stage : j.Status)}</span></span>
+const carCard = j => `<button class="car" type="button" data-open="${esc(j.ID)}"><span class="t"><span>${esc(j.RegNo)} · ${esc(j.Model || 'Toyota')}</span><span class="chip ${j.Status === 'Closed' ? 'ok' : j.Status === 'Cancelled' ? 'bad' : ''}">${esc(j.Status === 'Open' ? j.Stage : j.Status)}</span></span>
   <span class="m">${esc(j.Customer || '')} · ${esc(j.PayType || '')}${j.Insurer ? ' · ' + esc(j.Insurer.replace(/ General Insurance| Insurance/,'')) : ''} · ${esc(j.ID)}</span>
   ${flags(j).length ? `<span class="chips">${flags(j).map(f => `<span class="chip ${f[0]}">${esc(f[1])}</span>`).join('')}</span>` : ''}</button>`;
 function head(title, sub, back){ $('title').textContent = title; $('sub').textContent = sub || ''; $('backBtn').classList.toggle('hide', !back); }
@@ -156,11 +157,11 @@ function vToday(){
   const open = JOBS.filter(j => j.Status === 'Open'), t = todayIst();
   head('Bodyshop · ' + fd(t), open.length + ' car' + (open.length === 1 ? '' : 's') + ' in the bodyshop · ' + open.filter(j => j.Promised === t).length + ' promised today');
   const n = st => open.filter(j => j.Stage === st).length;
-  const surveyWait = open.filter(j => isIns(j) && ['Arrived', 'Estimate created', 'Surveyor appointed'].includes(j.Stage)).length;
+  const surveyWait = open.filter(j => isIns(j) && PRE_SURVEY.includes(j.Stage)).length;
   const late = open.filter(j => j.late || j.promiseMissed), parts = open.filter(j => j.partsWaiting || j.Stage === 'Parts').length;
   const due = JOBS.filter(j => j.insDue > 0);
   const tiles = [['bad', late.length, 'Late or past promised date', 'late'], ['warn', surveyWait, 'Survey awaited', 'survey'], ['warn', n('Survey done'), 'Approval awaited', 'Survey done'],
-    ['warn', parts, 'Waiting for parts', 'Parts'], ['ok', n('Final survey & bill'), 'Final survey and bill', 'Final survey & bill'], ['', rs(due.reduce((a, j) => a + j.insDue, 0)), 'Due from insurers', 'ins']];
+    ['warn', parts, 'Waiting for parts', 'Parts'], ['warn', n('Bill submission'), 'DO awaited from insurer', 'Bill submission'], ['', rs(due.reduce((a, j) => a + j.insDue, 0)), 'Due from insurers', 'ins']];
   $('view').innerHTML = `<div class="tiles">${tiles.map(x => `<button class="tile ${x[0]}" type="button" data-go="${esc(x[3])}"><b>${x[1]}</b><span>${esc(x[2])} ›</span></button>`).join('')}</div>
    <div class="card"><h2>Needs attention <small>${late.length}</small></h2>${late.length ? late.map(carCard).join('') : '<p class="empty">Nothing late. Well done.</p>'}</div>
    <div class="card"><h2>Cars by stage</h2>${INIT.stages.slice(0, -1).map(st => `<button class="row" type="button" data-go="${esc(st)}"><span class="l">${esc(st)}</span>${open.filter(j => j.Stage === st && j.late).length ? `<span class="chip bad">${open.filter(j => j.Stage === st && j.late).length} late</span>` : ''}<span class="r">${n(st)}</span></button>`).join('')}</div>`;
@@ -170,11 +171,12 @@ function vCars(){
   head('Cars', 'Every open file, and delivered cars still awaiting insurer money');
   let L = JOBS.slice();
   if (FILTER === 'late') L = L.filter(j => j.late || j.promiseMissed);
-  else if (FILTER === 'survey') L = L.filter(j => j.Status === 'Open' && isIns(j) && ['Arrived', 'Estimate created', 'Surveyor appointed'].includes(j.Stage));
-  else if (FILTER === 'Delivered') L = L.filter(j => j.Status === 'Delivered');
+  else if (FILTER === 'survey') L = L.filter(j => j.Status === 'Open' && isIns(j) && PRE_SURVEY.includes(j.Stage));
+  else if (FILTER === 'Closed') L = L.filter(j => j.Status === 'Closed');
+  else if (FILTER === 'insdue') L = L.filter(j => j.insDue > 0);
   else if (FILTER) L = L.filter(j => j.Status === 'Open' && j.Stage === FILTER);
   if (Q) { const q = Q.toLowerCase().replace(/\s/g, ''); L = L.filter(j => [j.RegNo, j.Customer, j.Mobile, j.ID, j.ClaimNo, j.Model].join(' ').toLowerCase().replace(/\s/g, '').includes(q)); }
-  const fl = [['', 'All'], ['late', 'Late'], ['survey', 'Survey awaited']].concat(INIT.stages.slice(0, -1).map(s => [s, s])).concat([['Delivered', 'Delivered']]);
+  const fl = [['', 'All'], ['late', 'Late'], ['survey', 'Survey awaited']].concat(INIT.stages.slice(0, -1).map(s => [s, s])).concat([['insdue', 'Insurer payment due'], ['Closed', 'Closed']]);
   $('view').innerHTML = `<input class="in" id="q" placeholder="Search registration, customer, mobile, claim no." value="${esc(Q)}" aria-label="Search cars">
     <div class="flt">${fl.map(f => `<button type="button" data-f="${esc(f[0])}" class="${FILTER === f[0] ? 'on' : ''}">${esc(f[1])}</button>`).join('')}</div>
     <div style="display:flex;flex-direction:column;gap:8px">${L.length ? L.map(carCard).join('') : '<p class="empty">No cars here.</p>'}</div>`;
@@ -184,8 +186,9 @@ function vCars(){
 function vIns(){
   head('Insurance desk', 'Surveys, approvals and money due from insurers');
   const open = JOBS.filter(j => j.Status === 'Open' && isIns(j));
-  const grp = [['Surveyor to be appointed', open.filter(j => ['Arrived', 'Estimate created'].includes(j.Stage))], ['Survey awaited', open.filter(j => j.Stage === 'Surveyor appointed')],
-    ['Approval awaited', open.filter(j => j.Stage === 'Survey done')], ['Final survey and bill', open.filter(j => j.Stage === 'Final survey & bill')]];
+  const at = st => open.filter(j => st.includes(j.Stage));
+  const grp = [['Claim to be intimated', at(['Arrived', 'Customer documentation', 'Estimate created'])], ['Surveyor to be appointed', at(['Claim intimated'])], ['Survey awaited', at(['Surveyor appointed'])],
+    ['Approval awaited', at(['Survey done'])], ['Final survey awaited', at(['Cleaning', 'Final survey'])], ['DO awaited (bill submitted)', at(['Bill submission'])]];
   const due = JOBS.filter(j => j.insDue > 0), byIns = {};
   due.forEach(j => { const k = j.Insurer || 'Insurer not entered'; (byIns[k] = byIns[k] || []).push(j); });
   $('view').innerHTML = grp.map(g => `<div class="card"><h2>${esc(g[0])} <small>${g[1].length}</small></h2>${g[1].length ? g[1].map(carCard).join('') : '<p class="empty">None.</p>'}</div>`).join('') +
@@ -244,8 +247,8 @@ function vJob(){
   head(j.RegNo, (j.Model || 'Toyota') + ' · ' + (j.Customer || '') + ' · ' + j.ID, true);
   const when = {}; FILE.moves.forEach(m => { when[m.To] = m.At; });
   const custDue = (+j.BillCustomer || 0) - (+j.CustPaid || 0) - (+j.Advance || 0);
-  $('view').innerHTML = `${flags(j).length || j.Status !== 'Open' ? `<div class="chips">${j.Status !== 'Open' ? `<span class="chip ${j.Status === 'Delivered' ? 'ok' : 'bad'}">${esc(j.Status)}${j.DeliveredAt ? ' ' + fd(j.DeliveredAt) : ''}</span>` : ''}${flags(j).map(f => `<span class="chip ${f[0]}">${esc(f[1])}</span>`).join('')}</div>` : ''}
-   <div class="card"><h2>Progress <small>${open ? 'In ' + esc(j.Stage) + ' for ' + dur(j.hoursInStage) : ''}</small></h2><div class="steps">${S.map((s, i) => `<div class="st ${i < at || !open && j.Status === 'Delivered' ? 'done' : i === at && open ? 'now' : 'next'}"><i></i>${esc(s)}<small>${when[s] ? fd(when[s]) : ''}</small></div>`).join('')}</div>
+  $('view').innerHTML = `${flags(j).length || j.Status !== 'Open' ? `<div class="chips">${j.Status !== 'Open' ? `<span class="chip ${j.Status === 'Closed' ? 'ok' : 'bad'}">${esc(j.Status)}${j.DeliveredAt ? ' ' + fd(j.DeliveredAt) : ''}</span>` : ''}${flags(j).map(f => `<span class="chip ${f[0]}">${esc(f[1])}</span>`).join('')}</div>` : ''}
+   <div class="card"><h2>Progress <small>${open ? 'In ' + esc(j.Stage) + ' for ' + dur(j.hoursInStage) : ''}</small></h2><div class="steps">${S.map((s, i) => `<div class="st ${i < at || j.Status === 'Closed' ? 'done' : i === at && open ? 'now' : 'next'}"><i></i>${esc(s)}<small>${when[s] ? fd(when[s]) : ''}</small></div>`).join('')}</div>
     ${open && next ? `<button class="btn pri wide" type="button" id="mvNext" style="margin-top:10px">Move to: ${esc(next)}</button>` : ''}${open ? `<button class="btn wide" type="button" id="mvOther" style="margin-top:6px">Another stage…</button>` : ''}</div>
    <div class="card"><h2>Customer and car <small><button class="btn" type="button" data-edit="car">Edit</button></small></h2><div class="kv">
     <div>Customer<b>${esc(j.Customer || '-')}</b></div><div>Mobile<b>${j.Mobile ? `<a href="tel:${esc(j.Mobile)}">${esc(j.Mobile)}</a>` : '-'}</b></div><div>Model<b>${esc(j.Model || '-')}</b></div><div>Odometer<b>${esc(j.Km || '-')}</b></div>
@@ -253,13 +256,15 @@ function vJob(){
     <div style="grid-column:1/-1">Damage<b>${esc(j.Damage || '-')}</b></div><div style="grid-column:1/-1">Items in car<b>${esc(j.Items || '-')}</b></div></div></div>
    ${isIns(j) ? `<div class="card"><h2>Insurance <small><button class="btn" type="button" data-edit="ins">Edit</button></small></h2><div class="kv">
     <div>Insurer<b>${esc(j.Insurer || '-')}</b></div><div>Policy no.<b>${esc(j.PolicyNo || '-')}</b></div><div>Claim no.<b>${esc(j.ClaimNo || '-')}</b></div><div>Survey date<b>${j.SurveyAt ? fd(j.SurveyAt) : '-'}</b></div>
-    <div>Surveyor<b>${esc(j.Surveyor || '-')}</b></div><div>Surveyor mobile<b>${j.SurveyorMob ? `<a href="tel:${esc(j.SurveyorMob)}">${esc(j.SurveyorMob)}</a>` : '-'}</b></div></div></div>` : ''}
+    <div>Surveyor<b>${esc(j.Surveyor || '-')}</b></div><div>Surveyor mobile<b>${j.SurveyorMob ? `<a href="tel:${esc(j.SurveyorMob)}">${esc(j.SurveyorMob)}</a>` : '-'}</b></div>
+    <div style="grid-column:1/-1">Surveyor email<b>${j.SurveyorEmail ? `<a href="mailto:${esc(j.SurveyorEmail)}">${esc(j.SurveyorEmail)}</a>` : '-'}</b></div>
+    <div>Claim intimated<b>${j.ClaimAt ? fd(j.ClaimAt) : '-'}</b></div>${isCashless(j) ? `<div>DO no. · date<b>${esc(j.DoNo || '-')}${j.DoDate ? ' · ' + fd(j.DoDate) : ''}</b></div><div>DO amount<b>${+j.DoAmount ? rs(j.DoAmount) : '-'}</b></div>` : ''}</div></div>` : ''}
    <div class="card"><h2>Money <small><button class="btn" type="button" data-edit="money">Edit</button></small></h2>
     ${[['Estimate', j.Estimate], isIns(j) && ['Approved by insurer', j.Approved], isIns(j) && ['Customer share (depreciation, excess)', j.CustShare], ['Advance taken', j.Advance],
        ['Bill no.', j.BillNo ? j.BillNo + (j.BillDate ? ' · ' + fd(j.BillDate) : '') : ''], isIns(j) && ['Bill: insurer part', j.BillInsurer], ['Bill: customer part', j.BillCustomer], ['Customer paid at delivery', j.CustPaid]]
        .filter(Boolean).map(x => `<div class="money"><span style="color:var(--mut)">${esc(x[0])}</span><b>${x[0] === 'Bill no.' ? esc(x[1] || '-') : x[1] ? rs(x[1]) : '-'}</b></div>`).join('')}
     ${custDue > 0.5 ? `<div class="money"><span style="color:var(--bad);font-weight:800">Customer still to pay</span><b style="color:var(--bad)">${rs(custDue)}</b></div>` : ''}
-    ${isIns(j) && +j.BillInsurer ? `<div class="money"><span style="color:var(--mut)">Insurer paid · TDS · short</span><b>${rs(j.InsRecd)} · ${rs(j.InsTDS)} · ${rs(j.InsShort)}</b></div><div class="money"><span style="font-weight:800">${j.insDue > 0 ? 'Due from insurer' : 'Insurer settled'}</span><b style="color:${j.insDue > 0 ? 'var(--warn)' : 'var(--ok)'}">${rs(j.insDue)}</b></div>
+    ${isCashless(j) && j.DeliveredAt && (+j.BillInsurer || +j.DoAmount) ? `<div class="money"><span style="color:var(--mut)">Insurer paid · TDS · short</span><b>${rs(j.InsRecd)} · ${rs(j.InsTDS)} · ${rs(j.InsShort)}</b></div><div class="money"><span style="font-weight:800">${j.insDue > 0 ? 'Due from insurer' : 'Insurer settled'}</span><b style="color:${j.insDue > 0 ? 'var(--warn)' : 'var(--ok)'}">${rs(j.insDue)}</b></div>
        <button class="btn wide" type="button" data-edit="recd" style="margin-top:8px">Insurer payment received</button>` : ''}</div>
    <div class="card"><h2>Parts <small>${FILE.parts.filter(p => p.Status === 'Ordered').length} awaited</small></h2>
     ${FILE.parts.length ? FILE.parts.map(p => `<div class="row"><span class="l">${esc(p.Part)}${+p.Qty > 1 ? ' × ' + esc(p.Qty) : ''}<br><small style="color:var(--mut)">${p.Status === 'Received' ? 'Received ' + fd(p.ReceivedAt) : p.Status === 'Ordered' ? 'Ordered ' + fd(p.OrderedAt) : esc(p.Status)}</small></span>
@@ -279,7 +284,11 @@ function vJob(){
 function move(to, note){
   const j = FILE.job;
   if (to === 'Estimate approved' && !(+j.Approved)) return editBox('money', 'Kindly enter the amount approved by the insurer, then move the car.');
-  if (to === 'Delivered & paid' && !j.BillNo) return editBox('money', 'Kindly enter the bill details before delivery.');
+  const S = j.stages, past = st => S.indexOf(to) >= S.indexOf(st) && S.indexOf(st) >= 0;
+  if (past('Bill submission') && !j.BillNo) return editBox('money', 'Kindly enter the bill number and amounts first.');
+  if (to === 'DO received' && !(+j.DoAmount)) return editBox('ins', 'Kindly enter the DO details from the insurer first.');
+  if (to === 'Customer payment received' && (+j.BillCustomer || 0) - (+j.CustPaid || 0) - (+j.Advance || 0) > 0.5) return editBox('money', 'Kindly enter the amount the customer paid.');
+  if (to === 'Insurer payment received' && !(+j.InsRecd)) return editBox('recd', 'Kindly enter the payment received from the insurer.');
   run(async () => { const r = await jsonp('bsMove', {id: j.ID, to, note: note || ''}); toast('Moved to ' + to + '.'); await openJob(j.ID); });
 }
 function pickStage(){
@@ -290,15 +299,15 @@ function pickStage(){
 }
 const EDIT = {
   car: ['Customer and car', [['Customer', 'Customer'], ['Mobile', 'Mobile', 'numeric'], ['Model', 'Model'], ['Km', 'Odometer (km)', 'numeric'], ['Promised', 'Promised delivery', 'date'], ['DmsJobNo', 'DMS job card no.'], ['Advisor', 'Advisor'], ['Damage', 'Damage', 'area'], ['Items', 'Items in car'], ['Note', 'Note', 'area']]],
-  ins: ['Insurance', [['Insurer', 'Insurer', 'ins'], ['PolicyNo', 'Policy no.'], ['ClaimNo', 'Claim no.'], ['Surveyor', 'Surveyor name'], ['SurveyorMob', 'Surveyor mobile', 'numeric'], ['SurveyAt', 'Survey date', 'date']]],
+  ins: ['Insurance', [['Insurer', 'Insurer', 'ins'], ['PolicyNo', 'Policy no.'], ['ClaimNo', 'Claim no.'], ['ClaimAt', 'Claim intimated on', 'date'], ['Surveyor', 'Surveyor name'], ['SurveyorMob', 'Surveyor mobile', 'numeric'], ['SurveyorEmail', 'Surveyor email', 'email'], ['DoNo', 'DO no.', '', 2], ['DoDate', 'DO date', 'date', 2], ['DoAmount', 'DO amount (₹)', 'numeric', 2], ['SurveyAt', 'Survey date', 'date']]],
   money: ['Money', [['Estimate', 'Estimate (₹)', 'numeric'], ['Approved', 'Approved by insurer (₹)', 'numeric', 1], ['CustShare', 'Customer share (₹)', 'numeric', 1], ['Advance', 'Advance taken (₹)', 'numeric'],
     ['BillNo', 'Bill no.'], ['BillDate', 'Bill date', 'date'], ['BillInsurer', 'Bill: insurer part (₹)', 'numeric', 1], ['BillCustomer', 'Bill: customer part (₹)', 'numeric'], ['CustPaid', 'Customer paid at delivery (₹)', 'numeric']]],
   recd: ['Insurer payment received', [['InsRecd', 'Amount received (₹)', 'numeric'], ['InsTDS', 'TDS deducted (₹)', 'numeric'], ['InsShort', 'Short payment / disallowed (₹)', 'numeric'], ['InsRecdAt', 'Date received', 'date'], ['InsUTR', 'UTR / reference']]]
 };
 function editBox(k, msg){
   const j = FILE.job, e = EDIT[k];
-  const flds = e[1].filter(x => !x[3] || isIns(j)).map(x => `<label class="f">${esc(x[1])}${x[2] === 'area' ? `<textarea class="in" data-k="${x[0]}">${esc(j[x[0]] || '')}</textarea>` : x[2] === 'ins' ? `<select class="in" data-k="${x[0]}"><option value=""></option>${INIT.insurers.map(i => `<option ${i === j.Insurer ? 'selected' : ''}>${esc(i)}</option>`).join('')}</select>` :
-    `<input class="in" data-k="${x[0]}" ${x[2] === 'date' ? 'type="date"' : x[2] === 'numeric' ? 'inputmode="decimal"' : ''} value="${esc(j[x[0]] || '')}" autocomplete="off">`}</label>`).join('');
+  const flds = e[1].filter(x => x[3] === 2 ? isCashless(j) : !x[3] || isIns(j)).map(x => `<label class="f">${esc(x[1])}${x[2] === 'area' ? `<textarea class="in" data-k="${x[0]}">${esc(j[x[0]] || '')}</textarea>` : x[2] === 'ins' ? `<select class="in" data-k="${x[0]}"><option value=""></option>${INIT.insurers.map(i => `<option ${i === j.Insurer ? 'selected' : ''}>${esc(i)}</option>`).join('')}</select>` :
+    `<input class="in" data-k="${x[0]}" ${x[2] === 'date' ? 'type="date"' : x[2] === 'numeric' ? 'inputmode="decimal"' : x[2] === 'email' ? 'type="email"' : ''} value="${esc(j[x[0]] || '')}" autocomplete="off">`}</label>`).join('');
   dlg(e[0], (msg ? `<p style="color:var(--warn);font-weight:700">${esc(msg)}</p>` : '') + `<div class="grid2">${flds}</div>`, 'Save', async () => {
     const f = {}; $('dlgBox').querySelectorAll('[data-k]').forEach(i => { f[i.dataset.k] = i.value; });
     const r = await jsonp('bsSave', {id: j.ID, f}); FILE.job = r.job; upsert(r.job); vJob(); toast('Saved.');
