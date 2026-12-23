@@ -143,7 +143,6 @@ const flags = j => {
   if (j.late) f.push(['bad', dur(j.hoursInStage) + ' in ' + j.Stage]);
   if (j.promiseMissed) f.push(['bad', 'Promised ' + fd(j.Promised) + ' · missed']);
   else if (j.Promised === todayIst() && j.Status === 'Open') f.push(['warn', 'Promised today']);
-  if (j.partsWaiting) f.push(['warn', j.partsWaiting + ' part' + (j.partsWaiting > 1 ? 's' : '') + ' awaited']);
   return f;
 };
 const carCard = j => `<button class="car" type="button" data-open="${esc(j.ID)}"><span class="t"><span>${esc(j.RegNo)} · ${esc(j.Model || 'Toyota')}</span><span class="chip ${j.Status === 'Closed' ? 'ok' : j.Status === 'Cancelled' ? 'bad' : ''}">${esc(j.Status === 'Open' ? j.Stage : j.Status)}</span></span>
@@ -158,7 +157,7 @@ function vToday(){
   head('Bodyshop · ' + fd(t), open.length + ' car' + (open.length === 1 ? '' : 's') + ' in the bodyshop · ' + open.filter(j => j.Promised === t).length + ' promised today');
   const n = st => open.filter(j => j.Stage === st).length;
   const surveyWait = open.filter(j => isIns(j) && PRE_SURVEY.includes(j.Stage)).length;
-  const late = open.filter(j => j.late || j.promiseMissed), parts = open.filter(j => j.partsWaiting || j.Stage === 'Parts').length;
+  const late = open.filter(j => j.late || j.promiseMissed), parts = open.filter(j => j.Stage === 'Parts').length;
   const due = JOBS.filter(j => j.insDue > 0);
   const tiles = [['bad', late.length, 'Late or past promised date', 'late'], ['warn', surveyWait, 'Survey awaited', 'survey'], ['warn', n('Survey done'), 'Approval awaited', 'Survey done'],
     ['warn', parts, 'Waiting for parts', 'Parts'], ['warn', n('Bill submission'), 'DO awaited from insurer', 'Bill submission'], ['', rs(due.reduce((a, j) => a + j.insDue, 0)), 'Due from insurers', 'ins']];
@@ -266,10 +265,6 @@ function vJob(){
     ${custDue > 0.5 ? `<div class="money"><span style="color:var(--bad);font-weight:800">Customer still to pay</span><b style="color:var(--bad)">${rs(custDue)}</b></div>` : ''}
     ${isCashless(j) && j.DeliveredAt && (+j.BillInsurer || +j.DoAmount) ? `<div class="money"><span style="color:var(--mut)">Insurer paid · TDS · short</span><b>${rs(j.InsRecd)} · ${rs(j.InsTDS)} · ${rs(j.InsShort)}</b></div><div class="money"><span style="font-weight:800">${j.insDue > 0 ? 'Due from insurer' : 'Insurer settled'}</span><b style="color:${j.insDue > 0 ? 'var(--warn)' : 'var(--ok)'}">${rs(j.insDue)}</b></div>
        <button class="btn wide" type="button" data-edit="recd" style="margin-top:8px">Insurance payment received</button>` : ''}</div>
-   <div class="card"><h2>Parts <small>${FILE.parts.filter(p => p.Status === 'Ordered').length} awaited</small></h2>
-    ${FILE.parts.length ? FILE.parts.map(p => `<div class="row"><span class="l">${esc(p.Part)}${+p.Qty > 1 ? ' × ' + esc(p.Qty) : ''}<br><small style="color:var(--mut)">${p.Status === 'Received' ? 'Received ' + fd(p.ReceivedAt) : p.Status === 'Ordered' ? 'Ordered ' + fd(p.OrderedAt) : esc(p.Status)}</small></span>
-      ${p.Status === 'Ordered' ? `<button class="btn" type="button" data-pr="${esc(p.Line)}">Received</button>` : p.Status === 'Received' ? '<span class="chip ok">Received</span>' : '<span class="chip">Not needed</span>'}</div>`).join('') : '<p class="empty">No parts entered.</p>'}
-    ${open ? `<div style="display:flex;gap:6px;margin-top:8px"><input class="in" id="ptName" placeholder="Part name" aria-label="Part name" autocomplete="off"><input class="in" id="ptQty" inputmode="numeric" value="1" style="width:64px" aria-label="Quantity"><button class="btn dark" type="button" id="ptAdd">Add</button></div>` : ''}</div>
    <div class="card" id="phCard"><h2>Photos <small>${FILE.photos.length}</small></h2><div class="ph">
     ${FILE.photos.map(p => `<a href="${esc(p.Url)}" target="_blank" rel="noopener" style="${p.Thumb ? `background-image:url('${esc(p.Thumb)}')` : ''}"><span>${esc(p.Label)}</span></a>`).join('')}
     ${['Front', 'Rear', 'Left', 'Right', 'Damage', 'Odometer', 'Survey', 'Work', 'Finished'].map(l => `<label>+ ${l}<input type="file" accept="image/*" capture="environment" class="hide" data-ph="${l}" multiple></label>`).join('')}</div>
@@ -278,7 +273,6 @@ function vJob(){
     ${open && INIT.role !== 'ADVISOR' ? `<button class="btn wide" type="button" id="cancelJob" style="margin-top:10px;color:var(--bad)">Cancel this file…</button>` : ''}</div>`;
   if ($('mvNext')) $('mvNext').onclick = () => move(next);
   if ($('mvOther')) $('mvOther').onclick = () => pickStage();
-  if ($('ptAdd')) $('ptAdd').onclick = () => { const n = $('ptName').value.trim(); if (!n) return toast('Kindly write the part name.'); run(async () => { const r = await jsonp('bsPart', {id: j.ID, part: n, qty: $('ptQty').value}); FILE.parts = r.parts; FILE.job = r.job; upsert(r.job); vJob(); }); };
   if ($('cancelJob')) $('cancelJob').onclick = () => dlg('Cancel this file', `<label class="f">Reason<textarea class="in" id="dWhy"></textarea></label>`, 'Cancel the file', async () => { const r = await jsonp('bsCancel', {id: j.ID, reason: $('dWhy').value}); FILE.job = r.job; upsert(r.job); vJob(); });
 }
 function move(to, note){
@@ -340,7 +334,6 @@ $('view').addEventListener('click', e => {
   const g = e.target.closest('[data-go]'); if (g) { const v = g.dataset.go; if (v === 'ins') return go('ins'); FILTER = v; return go('cars'); }
   const f = e.target.closest('[data-f]'); if (f) { FILTER = f.dataset.f; return vCars(); }
   const ed = e.target.closest('[data-edit]'); if (ed) return editBox(ed.dataset.edit);
-  const pr = e.target.closest('[data-pr]'); if (pr) return run(async () => { const r = await jsonp('bsPart', {id: FILE.job.ID, line: pr.dataset.pr, status: 'Received'}); FILE.parts = r.parts; FILE.job = r.job; upsert(r.job); vJob(); });
 });
 function go(v){ VIEW = v; CUR = null; setNav(v); window.scrollTo(0, 0); ({today: vToday, cars: vCars, ins: vIns, new: vNew})[v](); }
 $('nav').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (b) { if (b.dataset.v !== 'cars') FILTER = ''; go(b.dataset.v); } });
