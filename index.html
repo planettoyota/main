@@ -1027,10 +1027,10 @@ else showLogin();
     '#ptTr li .t{float:right;font-weight:700;font-variant-numeric:tabular-nums}#ptTr li small{display:block;opacity:.9;font-size:12px;margin-top:2px}' +
     '#ptTr .on{background:#fff;color:#b3261e;border:0;border-radius:16px;padding:5px 10px;font:600 12px system-ui,sans-serif;cursor:pointer}' +
     '@media (prefers-reduced-motion: reduce){#ptTr .bar .chev{transition:none}}';
-  var cfg = null, el = null, timer = null, last = [];
+  var cfg = null, el = null, timer = null, last = [], lastO = [];
   var SEEN = 'pt_transit_seen';
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
-  function mins(n) { return n >= 60 ? Math.floor(n / 60) + ' h ' + (n % 60) + ' min' : n + ' min'; }
+  function mins(n) { return n >= 1440 ? Math.floor(n / 1440) + ' day' + (n >= 2880 ? 's' : '') + ' ' + Math.floor(n % 1440 / 60) + ' h' : n >= 60 ? Math.floor(n / 60) + ' h ' + (n % 60) + ' min' : n + ' min'; }
   function seen() { try { return JSON.parse(localStorage.getItem(SEEN) || '{}'); } catch (e) { return {}; } }
   function mount() {
     if (el) return el;
@@ -1043,21 +1043,32 @@ else showLogin();
     });
     return el;
   }
-  function render(L) {
-    mount(); last = L;
-    if (!L.length) { el.hidden = true; return; }
+  // 25 Dec 2026: vehicles out (test drive 30 min, activity / delivery outside by 5 PM) that are not back show in the same bar
+  function render(L, O) {
+    mount(); last = L; lastO = O = O || [];
+    if (!L.length && !O.length) { el.hidden = true; return; }
     var canAsk = 'Notification' in window && Notification.permission === 'default';
     el.hidden = false;
-    el.innerHTML = '<div class="bar" aria-expanded="' + el.classList.contains('open') + '"><span aria-hidden="true">&#128666;</span><span class="sp"><b>' + L.length + '</b> car' + (L.length > 1 ? 's' : '') +
-      ' late in transit · longest <b>' + mins(L[0].mins) + '</b></span>' + (canAsk ? '<button class="on" type="button">Turn on phone alerts</button>' : '') + '<span class="chev" aria-hidden="true">&#9662;</span></div><ul>' +
+    var parts = [];
+    if (L.length) parts.push('<b>' + L.length + '</b> car' + (L.length > 1 ? 's' : '') + ' late in transit');
+    if (O.length) parts.push('<b>' + O.length + '</b> vehicle' + (O.length > 1 ? 's' : '') + ' not back');
+    el.innerHTML = '<div class="bar" aria-expanded="' + el.classList.contains('open') + '"><span aria-hidden="true">&#128666;</span><span class="sp">' + parts.join(' · ') + '</span>' + (canAsk ? '<button class="on" type="button">Turn on phone alerts</button>' : '') + '<span class="chev" aria-hidden="true">&#9662;</span></div><ul>' +
+      O.map(function (c) {
+        var dv = /deliver/i.test(c.type);
+        return '<li><span class="t">' + mins(c.mins) + ' late</span><span class="m">' + esc(dv ? 'Out for delivery' : c.type) + ': ' + esc(c.veh) + '</span>' +
+          '<small>' + (c.cust ? esc(c.cust) + ' · ' : '') + (dv || !/test/i.test(c.type) ? esc(c.where) + ' · ' : '') + (c.so ? 'SO ' + esc(c.so) + ' · ' : '') + (c.driver ? 'driver ' + esc(c.driver) + ' · ' : '') +
+          'out ' + esc(c.out) + ', due ' + esc(c.due) + ' · …' + esc(String(c.chassis).slice(-6)) + '</small>' +
+          '<small><b>' + (dv ? 'Kindly receive it back, or record the delivery in New Vehicle Billing.' : 'Kindly receive it back in Vehicle Out.') + '</b></small></li>';
+      }).join('') +
       L.map(function (c) {
-        return '<li><span class="t">' + mins(c.mins) + '</span><span class="m">' + esc(c.model) + ' ' + esc(c.variant) + '</span> · ' + esc(c.colour) +
-          '<small>' + esc(c.from || '?') + ' → ' + esc(c.to || '?') + (c.by ? ' · sent by ' + esc(c.by) : '') + (c.driver ? ' · driver ' + esc(c.driver) : '') + ' · …' + esc(String(c.chassis).slice(-6)) + '</small></li>';
+        return '<li><span class="t">' + mins(c.mins) + '</span><span class="m">In transit: ' + esc(c.model) + ' ' + esc(c.variant) + '</span> · ' + esc(c.colour) +
+          '<small>' + esc(c.from || '?') + ' → ' + esc(c.to || '?') + (c.by ? ' · sent by ' + esc(c.by) : '') + (c.driver ? ' · driver ' + esc(c.driver) : '') + ' · …' + esc(String(c.chassis).slice(-6)) + '</small>' +
+          '<small><b>Kindly receive it' + (c.to ? ' at ' + esc(c.to) : '') + ' in the app.</b></small></li>';
       }).join('') + '</ul>';
   }
   function askPermission() {
     if (!('Notification' in window)) return;
-    Notification.requestPermission().then(function () { render(last); });
+    Notification.requestPermission().then(function () { render(last, lastO); });
   }
   function notify(fresh) {
     if (!fresh.length || !('Notification' in window) || Notification.permission !== 'granted') return;
@@ -1071,16 +1082,25 @@ else showLogin();
       } else plain();
     } catch (e) { plain(); }
   }
+  function notifyOut(fresh) {
+    if (!fresh.length || !('Notification' in window) || Notification.permission !== 'granted') return;
+    var c = fresh[0], title = fresh.length > 1 ? fresh.length + ' vehicles not back on time' : (/deliver/i.test(c.type) ? 'Out for delivery, not back: ' : c.type + ' not back: ') + c.veh,
+      opts = { body: fresh.map(function (x) { return x.type + ': ' + x.veh + (x.cust ? ', ' + x.cust : '') + ', due ' + x.due; }).join('\n'), tag: 'pt-vehout', renotify: true };
+    try { new Notification(title, opts); } catch (e) {
+      try { navigator.serviceWorker.getRegistration().then(function (reg) { if (reg) reg.showNotification(title, opts); }); } catch (e2) {}
+    }
+  }
   function check() {
     var tok = cfg.token && cfg.token();
     if (!tok || document.visibilityState === 'hidden' && !(window.Notification && Notification.permission === 'granted')) return;
     fetch(cfg.api + '?action=getTransitAlerts&ptk=' + encodeURIComponent(tok) + '&n=' + Date.now()).then(function (r) { return r.json(); }).then(function (r) {
       if (r && r.auth === false) { stop(); if (cfg.onAuthFail) cfg.onAuthFail(); return; }
       if (!r || !r.success) return;
-      var L = r.late || [], s = seen(), keep = {}, fresh = [];
+      var L = r.late || [], O = r.out || [], s = seen(), keep = {}, fresh = [], freshO = [];
       L.forEach(function (c) { keep[c.key] = s[c.key] || Date.now(); if (!s[c.key]) fresh.push(c); });
+      O.forEach(function (c) { keep[c.key] = s[c.key] || Date.now(); if (!s[c.key]) freshO.push(c); });
       try { localStorage.setItem(SEEN, JSON.stringify(keep)); } catch (e) {}
-      render(L); notify(fresh);
+      render(L, O); notify(fresh); notifyOut(freshO);
     }).catch(function () { /* offline: try again next time */ });
   }
   function stop() { if (timer) clearInterval(timer); timer = null; if (el) el.hidden = true; }
