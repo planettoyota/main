@@ -649,7 +649,8 @@ function renderAdmin(){
       <div class="chips">
         <button data-act="flt" data-f="active" class="${flt==='active'?'on':''}">Active ${on}</button>
         <button data-act="flt" data-f="inactive" class="${flt==='inactive'?'on':''}">Inactive ${A.users.length - on}</button>
-      </div>${pwReqBox()}<div id="staffList"></div>`;
+      </div>${pwReqBox()}<div id="staffList"></div>
+      <div style="margin-top:26px;text-align:center"><button class="btn danger" data-act="outAllAsk">Log out everyone</button></div>`;
     renderStaff();
   } else if (tab === 'access'){
     renderAccess();
@@ -913,6 +914,16 @@ const ACT = {
       if (id === S.user.empId) refreshMe();
       if (r.tempPassword) credSheet(u, r.tempPassword, true); else { closeSheet(); toast('Saved'); }
     });
+  },
+  outAllAsk(){
+    openSheet(`<h3>Log out everyone?</h3>
+      <p style="margin:10px 0">Every phone and computer will be logged out of the portal and all apps within about 5 minutes, except the device you are using now. Passwords, app access and data stay as they are.</p>
+      <p style="margin:10px 0 18px">Anyone in the middle of an entry may lose what is not saved yet. It is best done before opening or after closing.</p>
+      <div class="acts"><button class="btn danger" data-act="outAll">Log out everyone</button></div>`);
+  },
+  outAll(el){
+    if (!el.dataset.sure){ el.dataset.sure = 1; el.textContent = 'Tap again to confirm'; return; }
+    run(el, async () => { const r = await api('logoutAll'); closeSheet(); A.log = null; toast(r.people ? `Done. ${r.people} ${r.people === 1 ? 'person' : 'people'} logged out on ${r.devices} ${r.devices === 1 ? 'device' : 'devices'}.` : 'No one else was logged in.'); });
   },
   resetPwd(el){
     if (!el.dataset.sure){ el.dataset.sure = 1; el.textContent = 'Tap again to reset'; return; }
