@@ -70,6 +70,11 @@ label.f{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:70
 .ph a,.ph label{aspect-ratio:1;border-radius:8px;background:var(--soft);display:flex;align-items:flex-end;padding:4px;font-size:11px;font-weight:700;color:#fff;background-size:cover;background-position:center;text-decoration:none;overflow:hidden}
 .ph label{border:1px dashed var(--sil);color:var(--ink);background:var(--card);align-items:center;justify-content:center;cursor:pointer;font-size:12px}
 .ph a span{background:rgba(0,0,0,.55);border-radius:4px;padding:1px 4px}
+.pay{display:flex;gap:8px;align-items:flex-start;justify-content:space-between;padding:8px 0;border-top:1px solid var(--line);font-size:13px}.pay small{color:var(--mut);display:block;overflow-wrap:anywhere}.pay>span:first-child{flex:1;min-width:0}.pay>span:nth-child(2){flex:none}.pay b{white-space:nowrap}.pay.x{opacity:.55;text-decoration:line-through}
+.lk{border:0;background:none;color:var(--bad);font:inherit;font-size:12px;font-weight:700;padding:6px 0;cursor:pointer}.lk.ok{color:var(--ok)}
+.doc{display:flex;gap:8px;align-items:center;padding:7px 0;border-top:1px solid var(--line);font-size:13px}.doc .l{flex:1;min-width:0}.doc .btn{min-height:34px;padding:0 10px;font-size:12px}.doc .btn,.view .btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+.jump{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}.jump button{flex:none;border:1px solid var(--line);background:var(--card);color:inherit;border-radius:20px;padding:8px 12px;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+.view{position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:80;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:14px}.view img{max-width:100%;max-height:80vh;object-fit:contain}
 .tl{font-size:12px;color:var(--mut);display:flex;flex-direction:column;gap:6px}.tl b{color:var(--ink)}
 nav.bot{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:4px 0 calc(4px + env(safe-area-inset-bottom));z-index:5}
 nav.bot button{background:none;border:0;min-height:52px;font-size:12px;font-weight:800;color:var(--mut)}nav.bot button.on{color:var(--red)}
@@ -104,6 +109,7 @@ nav.bot button{background:none;border:0;min-height:52px;font-size:12px;font-weig
 </nav>
 <div id="toast" class="hide" role="status"></div>
 <div id="dlg" class="dlg hide"><div class="box" id="dlgBox"></div></div>
+<div id="viewer" class="view hide"></div>
 <script>
 {
 const API = 'https://script.google.com/macros/s/AKfycbzXfD9Cc88ABMVRNXUP71AwsPGGTbUgVxCUOuYq7eyvQ6ZwwSjC4J9sd-V8XvT8WRnB8A/exec';   // same Apps Script as New Vehicle Billing
@@ -139,7 +145,7 @@ let busyN = 0;
 async function run(fn){ busyN++; $('busy').classList.remove('hide'); try { return await fn(); } catch (e) { toast(e.message, 6500); } finally { if (!--busyN) $('busy').classList.add('hide'); } }
 let tt; function toast(m, ms = 2800){ const t = $('toast'); t.textContent = m; t.classList.remove('hide'); clearTimeout(tt); tt = setTimeout(() => t.classList.add('hide'), ms); }
 
-let INIT = null, JOBS = [], VIEW = 'today', CUR = null, FILTER = '', Q = '', NEWF = {};
+let ALLC = false, VER = '', INIT = null, JOBS = [], VIEW = 'today', CUR = null, FILTER = '', Q = '', NEWF = {};
 const isIns = j => /claim/i.test(j.PayType || ''), isCashless = j => /cashless/i.test(j.PayType || '') && !/non.?cashless/i.test(j.PayType || '');
 // 25 Dec 2026: offline claims (our own stock car, or a car damaged on the way to us): kept only in this app, not in CTDMS
 // transit is of two kinds: sent by TKM on a truck (isTransit), or driven by us on our trade certificate (isTC)
@@ -154,6 +160,10 @@ const flags = j => {
   const f = [];
   if (j.insDue > 0) f.push([j.insDays > 30 ? 'bad' : 'warn', rs(j.insDue) + ' due · ' + j.insDays + ' days']);
   if (j.custDue > 0) f.push(['warn', 'Customer to pay ' + rs(j.custDue)]);
+  if (j.fuDue) f.push(['bad', 'Follow-up due ' + (j.NextFu === todayIst() ? 'today' : 'since ' + fd(j.NextFu))]);
+  if (+j.ExtraWait) f.push(['warn', 'Extra estimate awaiting approval']);
+  if (j.docsPending && j.Status === 'Open' && !j.DeliveredAt && j.Opening !== 'Y') f.push(['warn', j.docsPending + ' document' + (j.docsPending > 1 ? 's' : '') + ' pending']);
+  if (j.ClaimResult) f.push(['bad', j.ClaimResult === 'Rejected' ? 'Claim rejected' : j.ClaimResult]);
   if (j.late) f.push(['bad', dur(j.hoursInStage) + ' in ' + j.Stage]);
   if (j.promiseMissed) f.push(['bad', 'Promised ' + fd(j.Promised) + ' · missed']);
   else if (j.Promised === todayIst() && j.Status === 'Open') f.push(['warn', isOff(j) ? 'To be ready today' : 'Promised today']);
@@ -176,8 +186,9 @@ function vToday(){
   const surveyWait = open.filter(j => isIns(j) && PRE_SURVEY.includes(j.Stage)).length;
   const late = open.filter(j => j.late || j.promiseMissed), parts = open.filter(j => j.Stage === 'Parts').length;
   const due = JOBS.filter(j => j.insDue > 0);
+  const fu = JOBS.filter(j => j.fuDue);
   const tiles = [['bad', late.length, 'Late or past promised date', 'late'], ['warn', surveyWait, 'Survey awaited', 'survey'], ['warn', n('Survey done'), 'Approval awaited', 'Survey done'],
-    ['warn', parts, 'Waiting for parts', 'Parts'], ['warn', open.filter(j => j.Stage === 'Bill submission' && isCashless(j)).length, 'DO awaited from insurer', 'Bill submission'], ['', rs(due.reduce((a, j) => a + j.insDue, 0)), 'Due from insurers', 'ins']];
+    ['warn', parts, 'Waiting for parts', 'Parts'], ['warn', open.filter(j => j.Stage === 'Bill submission' && isCashless(j)).length, 'DO awaited from insurer', 'Bill submission'], [fu.length ? 'bad' : '', fu.length, 'Follow-ups due', 'fu'], ['', rs(due.reduce((a, j) => a + j.insDue, 0)), 'Due from insurers', 'ins']];
   $('view').innerHTML = `<div class="tiles">${tiles.map(x => `<button class="tile ${x[0]}" type="button" data-go="${esc(x[3])}"><b>${x[1]}</b><span>${esc(x[2])} ›</span></button>`).join('')}</div>
    <div class="card"><h2>Needs attention <small>${late.length}</small></h2>${late.length ? late.map(carCard).join('') : '<p class="empty">Nothing late. Well done.</p>'}</div>
    <div class="card"><h2>Offline claims <small>not in CTDMS</small></h2>${['stock', 'transit', 'tc'].map(k => `<button class="row" type="button" data-go="k:${k}"><span class="l">${KIND[k]}</span><span class="r">${off(k)}</span></button>`).join('')}</div>
@@ -189,6 +200,8 @@ function vCars(){
   head('Cars', 'Every open file, and cars handed over with money still awaited');
   let L = JOBS.slice();
   if (FILTER.startsWith('k:')) L = L.filter(j => kindOf(j) === FILTER.slice(2) && j.Status === 'Open');
+  else if (FILTER === 'fu') L = L.filter(j => j.fuDue);
+  else if (FILTER === 'xw') L = L.filter(j => +j.ExtraWait);
   else if (FILTER === 'cdue') L = L.filter(j => j.custDue > 0);
   else if (FILTER === 'late') L = L.filter(j => j.late || j.promiseMissed);
   else if (FILTER === 'survey') L = L.filter(j => j.Status === 'Open' && isIns(j) && PRE_SURVEY.includes(j.Stage));
@@ -196,10 +209,12 @@ function vCars(){
   else if (FILTER === 'insdue') L = L.filter(j => j.insDue > 0);
   else if (FILTER) L = L.filter(j => j.Status === 'Open' && j.Stage === FILTER);
   if (Q) { const q = Q.toLowerCase().replace(/\s/g, ''); L = L.filter(j => [j.RegNo, j.Chassis, j.Customer, j.Mobile, j.ID, j.ClaimNo, j.Model].join(' ').toLowerCase().replace(/\s/g, '').includes(q)); }
-  const fl = [['', 'All'], ['k:cust', 'Customer cars'], ['k:stock', 'Stock vehicles'], ['k:transit', KIND.transit], ['k:tc', KIND.tc], ['late', 'Late'], ['survey', 'Survey awaited'], ['insdue', 'Insurer payment due'], ['cdue', 'Customer payment due']].concat(WSTAGES().map(s => [s, s])).concat([['Closed', 'Closed']]);
+  const fl = [['', 'All'], ['k:cust', 'Customer cars'], ['k:stock', 'Stock vehicles'], ['k:transit', KIND.transit], ['k:tc', KIND.tc], ['late', 'Late'], ['fu', 'Follow-up due'], ['survey', 'Survey awaited'], ['xw', 'Extra estimate awaited'], ['insdue', 'Insurer payment due'], ['cdue', 'Customer payment due']].concat(WSTAGES().map(s => [s, s])).concat([['Closed', 'Closed']]);
   $('view').innerHTML = `<input class="in" id="q" placeholder="Search registration, chassis, customer, claim no." value="${esc(Q)}" aria-label="Search cars">
     <div class="flt">${fl.map(f => `<button type="button" data-f="${esc(f[0])}" class="${FILTER === f[0] ? 'on' : ''}">${esc(f[1])}</button>`).join('')}</div>
-    <div style="display:flex;flex-direction:column;gap:8px">${L.length ? L.map(carCard).join('') : '<p class="empty">No cars here.</p>'}</div>`;
+    <div style="display:flex;flex-direction:column;gap:8px">${L.length ? L.map(carCard).join('') : '<p class="empty">No cars here.</p>'}</div>
+    ${FILTER === 'Closed' || Q ? `<button class="btn wide" type="button" id="allC" style="margin-top:10px">${ALLC ? 'All closed files are shown' : 'Show closed files older than 7 days'}</button>` : ''}`;
+  if ($('allC')) $('allC').onclick = () => { if (!ALLC) run(async () => { const r = await jsonp('bsList', {all: 1}); JOBS = r.jobs; ALLC = true; vCars(); }); };
   $('q').addEventListener('input', e => { Q = e.target.value; const p = e.target.selectionStart; vCars(); $('q').focus(); $('q').setSelectionRange(p, p); });
 }
 /* ---------- Insurance desk ---------- */
@@ -209,17 +224,17 @@ function vIns(){
   const toInt = open.filter(j => { const S = j.stages || []; return S.indexOf(j.Stage) >= 0 && S.indexOf(j.Stage) < S.indexOf('Claim intimated'); });
   const apptd = open.filter(j => { const S = j.stages || []; return S.indexOf(j.Stage) >= S.indexOf('Claim intimated') && S.indexOf(j.Stage) < S.indexOf('Surveyor appointed'); });
   const at = st => open.filter(j => st.includes(j.Stage));
-  const grp = [['Claim to be intimated', toInt], ['Surveyor to be appointed', apptd], ['Survey awaited', at(['Surveyor appointed'])],
+  const grp = [['Follow-up due', JOBS.filter(j => j.fuDue)], ['Extra estimate: approval awaited', open.filter(j => +j.ExtraWait)], ['Claim to be intimated', toInt], ['Surveyor to be appointed', apptd], ['Survey awaited', at(['Surveyor appointed'])],
     ['Approval awaited', at(['Survey done'])], ['Final survey awaited', at(['Cleaning', 'Final survey'])], ['DO awaited (bill submitted)', at(['Bill submission']).filter(isCashless)]];
   const due = JOBS.filter(j => j.insDue > 0), byIns = {};
   due.forEach(j => { const k = j.Insurer || 'Insurer not entered'; (byIns[k] = byIns[k] || []).push(j); });
   $('view').innerHTML = grp.map(g => `<div class="card"><h2>${esc(g[0])} <small>${g[1].length}</small></h2>${g[1].length ? g[1].map(carCard).join('') : '<p class="empty">None.</p>'}</div>`).join('') +
    `<div class="card"><h2>Money due from insurers <small>${rs(due.reduce((a, j) => a + j.insDue, 0))}</small></h2>${Object.keys(byIns).length ? Object.keys(byIns).sort().map(k => `<p style="font-weight:800;margin:8px 0 4px">${esc(k)} · ${rs(byIns[k].reduce((a, j) => a + j.insDue, 0))}</p>` +
-     byIns[k].map(j => `<button class="row" type="button" data-open="${esc(j.ID)}"><span class="l">${esc(nameOf(j))} · ${esc(isOff(j) ? j.PayType : j.Customer || '')}<br><small style="color:var(--mut)">Bill ${esc(j.BillNo || '-')} · claim ${esc(j.ClaimNo || '-')}</small></span><span class="chip ${j.insDays > 30 ? 'bad' : j.insDays > 15 ? 'warn' : ''}">${j.insDays} days</span><span class="r">${rs(j.insDue)}</span></button>`).join('')).join('') : '<p class="empty">Nothing due.</p>'}
-     <p class="empty">When an insurer pays, open the car and enter the amount received, TDS and any short payment.</p></div>`;
+     byIns[k].map(j => `<button class="row" type="button" data-open="${esc(j.ID)}"><span class="l">${esc(nameOf(j))} · ${esc(isOff(j) ? j.PayType : j.Customer || '')}<br><small style="color:var(--mut)">Bill ${esc(j.BillNo || '-')} · claim ${esc(j.ClaimNo || '-')}${j.LastNote ? `<br>${esc(j.LastNote)} (${fd(j.LastNoteAt)})` : ''}${j.NextFu ? `<br>Next follow-up ${fd(j.NextFu)}` : ''}</small></span><span class="chip ${j.insDays > 30 ? 'bad' : j.insDays > 15 ? 'warn' : ''}">${j.insDays} days</span><span class="r">${rs(j.insDue)}</span></button>`).join('')).join('') : '<p class="empty">Nothing due.</p>'}
+     <p class="empty">When an insurer pays, open the car and add the payment with TDS and any short payment. After calling an insurer, add a follow-up with the next date.</p></div>`;
 }
 /* ---------- Reports (24 Dec 2026): Excel downloads for insurers, accounts and vehicle-wise ---------- */
-let REP = null;
+let REP = null, PAYS = [];
 const XLSX_JS = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';
 const xlsxLoad = () => new Promise((res, rej) => { if (window.XLSX) return res(); const sc = document.createElement('script'); sc.src = XLSX_JS; sc.onload = res; sc.onerror = () => rej(new Error('Could not load the Excel maker. Please check the internet and try again.')); document.head.appendChild(sc); });
 const n0 = v => +String(v || '').replace(/[,₹\s]/g, '') || 0;
@@ -228,17 +243,19 @@ const arrived = j => String(j.CreatedAt || '').slice(0, 10);
 const custDue = j => Math.max(0, n0(j.BillCustomer) - n0(j.Advance) - n0(j.CustPaid));
 const inRange = (d, a, b) => !!d && (!a || d >= a) && (!b || d <= b);
 const insShort = s => String(s || '').replace(/ General Insurance| Insurance| Assurance/, '');
-async function xlsxSave(name, title, head, rows, total){
+async function xlsxSave(name, title, head, rows, total, more){
   await xlsxLoad();
   const aoa = [[title], [], head, ...rows]; if (total) aoa.push(total);
   const ws = XLSX.utils.aoa_to_sheet(aoa);
   ws['!cols'] = head.map((h, i) => ({wch: Math.min(40, Math.max(h.length, ...rows.map(r => String(r[i] == null ? '' : r[i]).length)) + 2)}));
   ws['!autofilter'] = {ref: XLSX.utils.encode_range({s: {r: 2, c: 0}, e: {r: 2 + rows.length, c: head.length - 1}})};
-  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Report'); XLSX.writeFile(wb, name + '.xlsx');
+  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, more ? more.first : 'Report');
+  if (more) { const w2 = XLSX.utils.aoa_to_sheet([[more.title], [], more.head, ...more.rows].concat(more.total ? [more.total] : [])); w2['!cols'] = more.head.map((h, i) => ({wch: Math.min(40, Math.max(h.length, ...more.rows.map(r => String(r[i] == null ? '' : r[i]).length)) + 2)})); XLSX.utils.book_append_sheet(wb, w2, more.name); }
+  XLSX.writeFile(wb, name + '.xlsx');
 }
 function vRep(){
   head('Reports', 'Download as Excel to mail to insurers or give to accounts');
-  if (!REP) { $('view').innerHTML = '<div class="card"><p class="empty">Getting all bodyshop files…</p></div>'; run(async () => { const r = await jsonp('bsReport', {}); REP = r.jobs; if (VIEW === 'rep') vRep(); }); return; }
+  if (!REP) { $('view').innerHTML = '<div class="card"><p class="empty">Getting all bodyshop files…</p></div>'; run(async () => { const r = await jsonp('bsReport', {}); REP = r.jobs; PAYS = r.pays || []; if (VIEW === 'rep') vRep(); }); return; }
   const ins = [...new Set(REP.filter(isIns).map(j => j.Insurer).filter(Boolean))].sort();
   const t = new Date(Date.now() + 5.5 * 36e5).toISOString().slice(0, 10), m1 = t.slice(0, 8) + '01';
   const typ = (id, d) => `<label class="f">Type<select class="in" id="${id}T"><option value="">All types</option>${Object.keys(KIND).map(k => `<option value="${k}" ${k === d ? 'selected' : ''}>${KIND[k]}</option>`).join('')}</select></label>`;
@@ -251,7 +268,7 @@ function vRep(){
     <p id="r1N" class="empty" style="margin:6px 0"></p>
     <button class="btn dark wide" type="button" id="r1Go">Download Excel</button></div>
    <div class="card"><h2>Settlement report for accounts</h2>
-    <p class="empty" style="margin-top:0">Insurer payments received in the period, with TDS, short payment and UTR, plus the customer's share. For matching with the bank and Tally.</p>
+    <p class="empty" style="margin-top:0">Every payment received in the period with its date, mode and UTR or receipt no.: one sheet for insurers (with TDS and short payment) and one for customers. For matching with the bank and Tally.</p>
     ${typ('r2', '')}${dates('r2', m1, t)}
     <label class="f">Insurance company<select class="in" id="r2Ins"><option value="">All insurers</option>${ins.map(i => `<option>${esc(i)}</option>`).join('')}</select></label>
     <p id="r2N" class="empty" style="margin:6px 0"></p>
@@ -265,12 +282,13 @@ function vRep(){
     <button class="btn dark wide" type="button" id="r3Go">Download Excel</button></div>`;
   const v = id => $(id).value, tk = (id, j) => !v(id + 'T') || kindOf(j) === v(id + 'T');
   const pick1 = () => REP.filter(j => tk('r1', j) && isIns(j) && j.Status !== 'Cancelled' && (!v('r1Ins') || j.Insurer === v('r1Ins')) && (v('r1St') === 'all' || (v('r1St') === 'due' ? j.insDue > 0 : j.Status === 'Open' && !j.DeliveredAt)));
-  const pick2 = () => REP.filter(j => tk('r2', j) && isIns(j) && (n0(j.InsRecd) || n0(j.InsTDS) || n0(j.InsShort)) && inRange(String(j.InsRecdAt || '').slice(0, 10), v('r2A'), v('r2B')) && (!v('r2Ins') || j.Insurer === v('r2Ins')));
+  const jobOf = id => REP.find(j => j.ID === id) || {};
+  const pickP = side => PAYS.filter(x => x.Side === side && inRange(x.Date, v('r2A'), v('r2B'))).map(x => ({x, j: jobOf(x.ID)})).filter(o => o.j.ID && tk('r2', o.j) && (!v('r2Ins') || o.j.Insurer === v('r2Ins'))).sort((a, b) => String(a.x.Date).localeCompare(String(b.x.Date)));
   const pick3 = () => REP.filter(j => tk('r3', j) && j.Status !== 'Cancelled' && (v('r3St') === 'all' || (v('r3St') === 'pend' ? j.Status === 'Open' : j.Status === 'Closed')) && (!v('r3A') && !v('r3B') || inRange(arrived(j), v('r3A'), v('r3B'))));
   const count = () => {
-    const a = pick1(), b = pick2(), c = pick3();
+    const a = pick1(), b = pickP('Insurer'), bc = pickP('Customer'), c = pick3(), sm = (L, k) => rs(L.reduce((t, o) => t + n0(o.x[k]), 0));
     $('r1N').textContent = a.length ? `${a.length} claim${a.length > 1 ? 's' : ''}` + (a.some(j => j.insDue) ? ` · due ${rs(a.reduce((x, j) => x + j.insDue, 0))}` : '') : 'No claims for this choice.';
-    $('r2N').textContent = b.length ? `${b.length} payment${b.length > 1 ? 's' : ''} · received ${rs(b.reduce((x, j) => x + n0(j.InsRecd), 0))} · TDS ${rs(b.reduce((x, j) => x + n0(j.InsTDS), 0))} · short ${rs(b.reduce((x, j) => x + n0(j.InsShort), 0))}` : 'No insurer payments in this period.';
+    $('r2N').textContent = b.length || bc.length ? `Insurers: ${b.length} payment${b.length === 1 ? '' : 's'}, ${sm(b, 'Amount')} · TDS ${sm(b, 'TDS')} · short ${sm(b, 'Short')}. Customers: ${bc.length} payment${bc.length === 1 ? '' : 's'}, ${sm(bc, 'Amount')}` : 'No payments in this period.';
     $('r3N').textContent = c.length ? `${c.length} car${c.length > 1 ? 's' : ''}` : 'No cars for this choice.';
   };
   $('view').querySelectorAll('select,input').forEach(x => x.addEventListener('change', count)); count();
@@ -283,19 +301,21 @@ function vRep(){
     const who = v('r1Ins') || 'All insurers';
     run(() => xlsxSave(`Bodyshop claims - ${insShort(who)} - ${day}`, `Planet Toyota, Narnaul (Sanghi Autoplex Pvt. Ltd.) · Bodyshop claims · ${who} · ${$('r1St').selectedOptions[0].text} · as on ${day}`, H, R, tot));
   };
-  $('r2Go').onclick = () => { const L = pick2(); if (!L.length) return toast('No insurer payments in this period.');
-    const H = ['Sr', 'Date received', 'Insurer', 'Claim no.', 'Registration no.', 'Chassis no.', 'Type', 'Customer', 'RO no. (CTDMS)', 'Bill no.', 'Bill date', 'Bill: insurer part', 'DO amount', 'Received', 'TDS', 'Short / disallowed', 'UTR / reference', 'Balance from insurer', 'Bill: customer part', 'Advance', 'Customer paid', 'Balance from customer'];
-    const R = L.sort((a, b) => String(a.InsRecdAt).localeCompare(String(b.InsRecdAt))).map((j, i) => [i + 1, dmy(j.InsRecdAt), j.Insurer, j.ClaimNo, j.RegNo, j.Chassis, j.PayType, j.Customer, j.DmsJobNo, j.BillNo, dmy(j.BillDate), n0(j.BillInsurer), n0(j.DoAmount), n0(j.InsRecd), n0(j.InsTDS), n0(j.InsShort), j.InsUTR, j.insDue || 0, n0(j.BillCustomer), n0(j.Advance), n0(j.CustPaid), custDue(j)]);
-    const sum = k => R.reduce((x, r) => x + (+r[k] || 0), 0);
-    const tot = H.map((h, k) => k === 1 ? 'Total' : k >= 11 && k !== 16 ? sum(k) : '');
-    run(() => xlsxSave(`Bodyshop settlement ${dmy(v('r2A'))} to ${dmy(v('r2B'))}`, `Planet Toyota, Narnaul (Sanghi Autoplex Pvt. Ltd.) · Bodyshop insurance settlement · ${v('r2Ins') || 'All insurers'} · received ${dmy(v('r2A')) || 'from start'} to ${dmy(v('r2B')) || day}`, H, R, tot));
+  $('r2Go').onclick = () => { const A = pickP('Insurer'), C = pickP('Customer'); if (!A.length && !C.length) return toast('No payments in this period.');
+    const H = ['Sr', 'Date received', 'Insurer', 'Claim no.', 'Registration no.', 'Chassis no.', 'Type', 'Customer', 'File no.', 'RO no. (CTDMS)', 'Bill no.', 'Bill date', 'Bill: insurer part', 'DO amount', 'Received', 'TDS', 'Short / disallowed', 'Mode', 'UTR / reference', 'Entered by', 'Balance from insurer now'];
+    const R = A.map(({x, j}, i) => [i + 1, dmy(x.Date), j.Insurer, j.ClaimNo, j.RegNo, j.Chassis, j.PayType, j.Customer, j.ID, j.DmsJobNo, j.BillNo, dmy(j.BillDate), n0(j.BillInsurer), n0(j.DoAmount), n0(x.Amount), n0(x.TDS), n0(x.Short), x.Mode, x.Ref, x.By, j.insLeft || 0]);
+    const H2 = ['Sr', 'Date received', 'Customer', 'Mobile', 'Registration no.', 'File no.', 'Payment type', 'RO no. (CTDMS)', 'Bill no.', 'Bill date', 'Bill: customer part', 'Advance or payment', 'Received', 'Mode', 'Receipt / reference no.', 'Entered by', 'Balance from customer now'];
+    const R2 = C.map(({x, j}, i) => [i + 1, dmy(x.Date), j.Customer, j.Mobile, j.RegNo, j.ID, j.PayType, j.DmsJobNo, j.BillNo, dmy(j.BillDate), n0(j.BillCustomer), x.Kind, n0(x.Amount), x.Mode, x.Ref, x.By, custDue(j)]);
+    const tot = (h, L, ks) => h.map((q, k) => k === 1 ? 'Total' : ks.includes(k) ? L.reduce((x, r) => x + (+r[k] || 0), 0) : '');   // only the money received: a bill paid in two parts comes twice
+    const per = `received ${dmy(v('r2A')) || 'from start'} to ${dmy(v('r2B')) || day}`, co = 'Planet Toyota, Narnaul (Sanghi Autoplex Pvt. Ltd.) · Bodyshop ';
+    run(() => xlsxSave(`Bodyshop settlement ${dmy(v('r2A'))} to ${dmy(v('r2B'))}`, `${co}insurance settlement · ${v('r2Ins') || 'All insurers'} · ${per}`, H, R, tot(H, R, [14, 15, 16]), {first: 'Insurer payments', name: 'Customer payments', title: `${co}customer payments · ${per}`, head: H2, rows: R2, total: tot(H2, R2, [12])}));
   };
   $('r3Go').onclick = () => { const L = pick3(); if (!L.length) return toast('No cars for this choice.');
     const ST = INIT.allStages;
     const H = ['Sr', 'File no.', 'Status', 'Registration no.', 'Chassis no.', 'Model', 'Customer', 'Mobile', 'Payment type', 'Insurer', 'Policy no.', 'Claim no.', 'Surveyor', 'Surveyor mobile', 'Surveyor email', 'RO no. (CTDMS)', 'Advisor', 'Km', 'Damage', 'Stage now', 'Days in stage', 'Promised delivery',
-      'Estimate', 'Approved', 'Customer share', 'Advance', 'CTDMS invoice no.', 'CTDMS invoice date', 'Bill: insurer part', 'Bill: customer part', 'Customer paid', 'Balance from customer', 'DO no.', 'DO date', 'DO amount', 'Received from insurer', 'TDS', 'Short', 'Balance from insurer', 'UTR', ...ST.map(s => s + ' (date)')];
+      'Estimate', 'Approved', 'Customer share', 'Advance', 'CTDMS invoice no.', 'CTDMS invoice date', 'Bill: insurer part', 'Bill: customer part', 'Customer paid', 'Balance from customer', 'DO no.', 'DO date', 'DO amount', 'Received from insurer', 'TDS', 'Short', 'Balance from insurer', 'UTR', 'Extra estimate', 'Extra approved', 'Claim result', 'Reason', 'Last follow-up', 'Next follow-up', ...ST.map(s => s + ' (date)')];
     const R = L.map((j, i) => [i + 1, j.ID, j.Status === 'Open' ? 'Pending' : 'Completed', j.RegNo, j.Chassis, j.Model, j.Customer, j.Mobile, j.PayType, j.Insurer, j.PolicyNo, j.ClaimNo, j.Surveyor, j.SurveyorMob, j.SurveyorEmail, j.DmsJobNo, j.Advisor, j.Km, j.Damage, j.Stage, j.Status === 'Open' ? Math.floor((j.hoursInStage || 0) / 24) : '', dmy(j.Promised),
-      n0(j.Estimate), n0(j.Approved), n0(j.CustShare), n0(j.Advance), j.BillNo, dmy(j.BillDate), n0(j.BillInsurer), n0(j.BillCustomer), n0(j.CustPaid), custDue(j), j.DoNo, dmy(j.DoDate), n0(j.DoAmount), n0(j.InsRecd), n0(j.InsTDS), n0(j.InsShort), j.insDue || 0, j.InsUTR,
+      n0(j.Estimate), n0(j.Approved), n0(j.CustShare), n0(j.Advance), j.BillNo, dmy(j.BillDate), n0(j.BillInsurer), n0(j.BillCustomer), n0(j.CustPaid), custDue(j), j.DoNo, dmy(j.DoDate), n0(j.DoAmount), n0(j.InsRecd), n0(j.InsTDS), n0(j.InsShort), j.insDue || 0, j.InsUTR, n0(j.ExtraEst), n0(j.ExtraAppr), j.ClaimResult || '', j.ClaimReason || '', j.LastNote || '', dmy(j.NextFu),
       ...ST.map(s => j.stages && !j.stages.includes(s) ? 'n/a' : dmy((j.stageDates || {})[s]))]);
     const what = $('r3St').selectedOptions[0].text.replace(/ \(.*/, '');
     run(() => xlsxSave(`Bodyshop vehicle-wise - ${what} - ${day}`, `Planet Toyota, Narnaul (Sanghi Autoplex Pvt. Ltd.) · Bodyshop vehicle-wise report · ${what}${v('r3A') || v('r3B') ? ' · arrived ' + (dmy(v('r3A')) || 'from start') + ' to ' + (dmy(v('r3B')) || day) : ''} · as on ${day}`, H, R));
@@ -441,17 +461,73 @@ function vXl(){
 }
 /* ---------- One car ---------- */
 function upsert(j){ REP = null; const i = JOBS.findIndex(x => x.ID === j.ID); if (i >= 0) JOBS[i] = j; else JOBS.unshift(j); }
-let FILE = null;
+let FILE = null, CAM = 'cam';
+const setFile = x => { ['job', 'moves', 'pays', 'notes', 'extras'].forEach(k => { if (x[k]) FILE[k] = x[k]; }); if (x.ver) VER = x.ver; upsert(FILE.job); vJob(); };
+const act = (a, d) => jsonp(a, Object.assign({id: FILE.job.ID}, d)).then(x => { setFile(x); return x; });
+function payCard(){
+  const j = FILE.job, P = FILE.pays || [], boss = INIT.role !== 'ADVISOR', insOk = isCashless(j) || isOff(j), cd = isOff(j) ? 0 : n0(j.BillCustomer) - n0(j.CustPaid) - n0(j.Advance);
+  const row = x => `<div class="pay ${x.Status === 'Cancelled' ? 'x' : ''}"><span>${esc(x.Side === 'Insurer' ? (isTransit(j) ? 'Claim payment' : 'Insurer') : x.Kind === 'Advance' ? 'Customer, advance' : 'Customer')} · ${fd(x.Date)}<small>${esc([x.Mode, x.Ref, x.By].filter(Boolean).join(' · '))}${n0(x.TDS) ? ' · TDS ' + rs(x.TDS) : ''}${n0(x.Short) ? ' · short ' + rs(x.Short) : ''}${x.Status === 'Cancelled' ? ' · cancelled: ' + esc(x.CancelReason) : ''}</small></span><span style="text-align:right"><b>${rs(x.Amount)}</b>${boss && x.Status !== 'Cancelled' && j.Status !== 'Cancelled' ? `<br><button class="lk" type="button" data-pc="${esc(x.PayID)}">Cancel entry</button>` : ''}</span></div>`;
+  return `<div class="card" id="pyCard"><h2>Payments <small>${P.filter(x => x.Status !== 'Cancelled').length}</small></h2>${P.length ? P.map(row).join('') : '<p class="empty">No payment entered yet.</p>'}
+    ${cd > 0.5 && n0(j.BillCustomer) ? `<div class="money"><span style="color:var(--bad);font-weight:800">Customer still to pay</span><b style="color:var(--bad)">${rs(cd)}</b></div>` : cd < -0.5 && String(j.BillCustomer || '').trim() !== '' ? `<div class="money"><span style="color:var(--warn);font-weight:800">Extra received from customer</span><b style="color:var(--warn)">${rs(-cd)}</b></div>` : ''}
+    ${insOk && (n0(j.BillInsurer) || n0(j.DoAmount)) ? `<div class="money"><span style="font-weight:800">${j.insLeft > 0 ? (isTransit(j) ? 'Claim amount due' : 'Due from insurer') : isTransit(j) ? 'Claim settled' : 'Insurer settled'}</span><b style="color:${j.insLeft > 0 ? 'var(--warn)' : 'var(--ok)'}">${rs(j.insLeft)}</b></div>` : ''}
+    ${j.Status === 'Cancelled' ? '' : `<div style="display:flex;gap:8px;margin-top:8px">${isOff(j) ? '' : '<button class="btn" style="flex:1" type="button" data-pay="Customer">+ Customer payment</button>'}${insOk ? `<button class="btn" style="flex:1" type="button" data-pay="Insurer">+ ${isTransit(j) ? 'Claim' : 'Insurer'} payment</button>` : ''}</div>`}</div>`;
+}
+function payBox(side, msg){
+  const j = FILE.job, ins = side === 'Insurer', left = ins ? j.insLeft : Math.max(0, n0(j.BillCustomer) - n0(j.CustPaid) - n0(j.Advance));
+  dlg(ins ? (isTransit(j) ? 'Claim payment' : 'Payment from insurer') : 'Payment from customer', `${msg ? `<p style="color:var(--warn);font-weight:700">${esc(msg)}</p>` : ''}${left ? `<p class="empty" style="margin:0 0 8px">Balance now: ${rs(left)}</p>` : ''}<div class="grid2">
+    <label class="f">Date received<input class="in" type="date" id="pD" value="${todayIst()}" max="${todayIst()}"></label><label class="f">Amount received (₹)<input class="in" id="pA" inputmode="decimal" autocomplete="off"></label>
+    ${ins ? '<label class="f">TDS deducted (₹)<input class="in" id="pT" inputmode="decimal" autocomplete="off"></label><label class="f">Short / disallowed (₹)<input class="in" id="pS" inputmode="decimal" autocomplete="off"></label>' : ''}
+    <label class="f">Paid by<select class="in" id="pM"><option value="">Choose</option>${INIT.modes.filter(m => !ins || !['Cash', 'UPI', 'Card'].includes(m)).map(m => `<option>${m}</option>`).join('')}</select></label><label class="f">${ins ? 'UTR / cheque no.' : 'Receipt / reference no.'}<input class="in" id="pR" autocomplete="off"></label></div>`, 'Save payment', async () => {
+    const g = id => $(id) ? $(id).value : ''; await act('bsPay', {side, date: g('pD'), amount: g('pA'), tds: g('pT'), short: g('pS'), mode: g('pM'), ref: g('pR')}); toast(FILE.job.Status === 'Closed' ? 'Saved. Nothing is pending, so the file is complete.' : 'Payment saved.'); });
+}
+function noteCard(){
+  const j = FILE.job, N = FILE.notes || [];
+  return `<div class="card" id="ntCard"><h2>Follow-ups and notes <small>${j.NextFu && j.Status === 'Open' ? 'Next: ' + fd(j.NextFu) : ''}</small></h2>${j.Note ? `<div class="pay"><span>${esc(j.Note)}<small>Note on the file</small></span></div>` : ''}${N.length ? N.slice().reverse().map(x => `<div class="pay"><span>${esc(x.Text)}<small>${esc(x.Kind)} · ${fd(x.At)} ${esc(String(x.At).slice(11, 16))} · ${esc(x.By)}${x.Next ? ' · next ' + fd(x.Next) : ''}</small></span></div>`).join('') : j.Note ? '' : '<p class="empty">Nothing noted yet.</p>'}
+    <button class="btn wide" type="button" id="nAdd" style="margin-top:8px">+ Follow-up or note</button></div>`;
+}
+function noteBox(){
+  let k = isIns(FILE.job) ? 'Insurer' : 'Customer';
+  dlg('Follow-up or note', `<div class="opts" id="nK" style="grid-template-columns:repeat(3,1fr)">${['Insurer', 'Customer', 'Internal'].map(x => `<button type="button" data-k3="${x}" class="${x === k ? 'on' : ''}">${x}</button>`).join('')}</div>
+    <label class="f">What was discussed<textarea class="in" id="nT" placeholder="Spoke to the insurer, payment expected by 5 Jan"></textarea></label><label class="f">Next follow-up on (leave empty if none)<input class="in" type="date" id="nX" min="${todayIst()}"></label>`, 'Save', async () => { await act('bsNote', {kind: k, text: $('nT').value, next: $('nX').value}); toast('Saved.'); });
+  $('nK').onclick = e => { const b = e.target.closest('[data-k3]'); if (!b) return; k = b.dataset.k3; $('nK').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); };
+}
+function extraCard(){
+  const j = FILE.job, X = FILE.extras || []; if (!X.length && (j.Status !== 'Open' || j.DeliveredAt)) return '';
+  const st = {'Awaiting approval': 'warn', Approved: 'ok', Refused: 'bad'};
+  return `<div class="card"><h2>Extra damage found later <small>${n0(j.ExtraAppr) ? rs(j.ExtraAppr) + ' approved' : ''}</small></h2>${X.map(x => `<div class="pay"><span>${esc(x.What)}<small>Extra estimate ${rs(x.Amount)} · ${fd(x.At)} · ${esc(x.By)}</small></span><span style="text-align:right"><span class="chip ${st[x.Status]}">${x.Status === 'Approved' ? 'Approved ' + rs(x.ApprovedAmt) : esc(x.Status)}</span>${x.Status === 'Awaiting approval' && j.Status === 'Open' ? `<br><button class="lk ok" type="button" data-xs="${esc(x.XID)}">Enter decision</button>` : ''}</span></div>`).join('')}
+    ${j.Status === 'Open' && !j.DeliveredAt ? '<button class="btn wide" type="button" id="xAdd" style="margin-top:8px">+ Extra estimate</button>' : ''}</div>`;
+}
+function docCard(){
+  const j = FILE.job, D = FILE.photos.filter(x => x.Kind === 'Doc'), pend = (j.docs || []).filter(d => d.due && !d.have && !d.na).length, can = j.Status !== 'Cancelled';
+  const up = l => can ? `<label class="btn">+ Add<input type="file" accept="image/*,application/pdf" class="hide" data-doc="${esc(l)}"></label>` : '', files = l => D.filter(x => x.Label === l).map((x, i) => `<button class="lk ok" type="button" data-fid="${esc(x.fid || '')}" data-th="${esc(x.Thumb || '')}">View${i ? ' ' + (i + 1) : ''}</button>`).join(' ');
+  const other = [...new Set(D.map(x => x.Label))].filter(l => !(j.docs || []).some(d => d.l === l));
+  return `<div class="card" id="dcCard"><h2>Documents <small>${pend ? pend + ' pending' : 'none pending'}</small></h2>${(j.docs || []).map(d => `<div class="doc"><span class="l">${esc(d.l)}<br><span class="chip ${d.have ? 'ok' : d.na ? '' : d.due ? 'warn' : ''}">${d.have ? 'Received' : d.na ? 'Not needed' : d.due ? 'Pending' : 'Needed later'}</span></span>${files(d.l)}${!d.have && can ? `<button class="lk" type="button" style="color:var(--mut)" data-na="${esc(d.l)}" data-v="${d.na ? '' : 1}">${d.na ? 'Needed' : 'Not needed'}</button>` : ''}${d.na ? '' : up(d.l)}</div>`).join('')}
+    ${other.map(l => `<div class="doc"><span class="l">${esc(l)}</span>${files(l)}</div>`).join('')}<div class="doc"><span class="l">Any other document</span>${up('Other')}</div><p class="empty">Photo or PDF, up to 5 MB each.</p></div>`;
+}
+async function showFile(fid, th){
+  const V = $('viewer'), close = () => { V.classList.add('hide'); V.innerHTML = ''; if (V.u) { URL.revokeObjectURL(V.u); V.u = ''; } };
+  V.classList.remove('hide'); V.innerHTML = `${th ? `<img src="${esc(th)}" alt="" style="width:60%">` : ''}<p style="color:#fff">Opening…</p><button class="btn" type="button">Close</button>`; V.onclick = e => { if (e.target === V || e.target.tagName === 'BUTTON') close(); };
+  try { const f = await post('bsFile', {id: FILE.job.ID, fid}); if (V.classList.contains('hide')) return;
+    const bin = atob(f.data.split(',')[1]), a = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i);
+    V.u = URL.createObjectURL(new Blob([a], {type: f.mime}));
+    V.innerHTML = `${/^image/.test(f.mime) ? `<img src="${V.u}" alt="${esc(f.name)}">` : `<p style="color:#fff;font-weight:700;text-align:center">${esc(f.name)}</p>`}<div style="display:flex;gap:8px">${/pdf$/.test(f.mime) ? `<a class="btn pri" href="${V.u}" target="_blank" rel="noopener">Open the PDF</a>` : ''}<a class="btn" href="${V.u}" download="${esc(f.name)}">Download</a><button class="btn" type="button">Close</button></div>`;
+  } catch (e) { close(); toast(e.message, 6000); }
+}
+function claimBox(){
+  const j = FILE.job, off = isOff(j), L = j.ClaimResult ? [['Normal', 'Undo: put the claim back to normal']] : [['Rejected', off ? 'Claim rejected: we bear the repair cost' : 'Claim rejected: the customer will pay'], ...(isCashless(j) ? [['Non cashless', 'Cashless not given: customer pays and claims it back']] : []), ...(j.DeliveredAt ? [] : [['Total loss', 'Total loss: the car will not be repaired']])]; let k = '';
+  dlg('What happened to the claim?', `<div class="opts" id="cK" style="grid-template-columns:1fr">${L.map(x => `<button type="button" data-k4="${x[0]}">${esc(x[1])}</button>`).join('')}</div><label class="f">Reason<textarea class="in" id="cW"></textarea></label>${j.ClaimResult ? '<p class="empty">Kindly check the bill and DO amounts after this.</p>' : !off && isCashless(j) && n0(j.BillInsurer) ? '<p class="empty">If the customer now pays, the insurer part of the bill is added to the customer part.</p>' : ''}`, 'Save', async () => { if (!k) throw new Error('Kindly choose one.'); await act('bsClaim', {result: k, reason: $('cW').value}); toast('Saved.'); });
+  $('cK').onclick = e => { const b = e.target.closest('[data-k4]'); if (!b) return; k = b.dataset.k4; $('cK').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); };
+}
 async function openJob(id, photos){
   VIEW = 'job'; CUR = id; window.scrollTo(0, 0);
-  await run(async () => { FILE = await jsonp('bsGet', {id}); upsert(FILE.job); vJob(); if (photos) setTimeout(() => { const p = $('phCard'); if (p) p.scrollIntoView({behavior: 'smooth'}); }, 50); });
+  await run(async () => { FILE = await jsonp('bsGet', {id}); if (FILE.ver) VER = FILE.ver; upsert(FILE.job); vJob(); if (photos) setTimeout(() => { const p = $('phCard'); if (p) p.scrollIntoView({behavior: 'smooth'}); }, 50); });
 }
 function vJob(){
   const j = FILE.job, S = j.stages, at = S.indexOf(j.Stage), next = S[at + 1], open = j.Status === 'Open';
   head(nameOf(j), (j.Model || 'Toyota') + ' · ' + (isOff(j) ? j.PayType : j.Customer || '') + ' · ' + j.ID, true);
   const when = {}; FILE.moves.forEach(m => { if (m.To) when[m.To] = m.At; });
-  const custDue = (+j.BillCustomer || 0) - (+j.CustPaid || 0) - (+j.Advance || 0);
   $('view').innerHTML = `${flags(j).length || isOff(j) || j.Status !== 'Open' ? `<div class="chips">${isOff(j) ? '<span class="chip blue">Offline · not in CTDMS</span>' : ''}${j.Status !== 'Open' ? `<span class="chip ${j.Status === 'Closed' ? 'ok' : 'bad'}">${esc(j.Status)}${j.DeliveredAt ? ' ' + fd(j.DeliveredAt) : ''}</span>` : ''}${flags(j).map(f => `<span class="chip ${f[0]}">${esc(f[1])}</span>`).join('')}</div>` : ''}
+   <div class="jump">${[['pyCard', 'Payments'], ['ntCard', 'Follow-ups'], ['dcCard', 'Documents'], ['phCard', 'Photos'], ['hsCard', 'History']].map(x => `<button type="button" data-jump="${x[0]}">${x[1]}</button>`).join('')}</div>
    <div class="card"><h2>Progress <small>${open ? 'In ' + esc(j.Stage) + ' for ' + dur(j.hoursInStage) : ''}</small></h2><div class="steps">${S.map((s, i) => `<div class="st ${i < at || j.Status === 'Closed' ? 'done' : i === at && open ? 'now' : 'next'}"><i></i>${esc(s)}<small>${when[s] ? fd(when[s]) : ''}</small></div>`).join('')}</div>
     ${open && next ? `<button class="btn pri wide" type="button" id="mvNext" style="margin-top:10px">Move to: ${esc(next)}</button>` : ''}${open ? `<button class="btn wide" type="button" id="mvOther" style="margin-top:6px">Another stage…</button>` : ''}</div>
    <div class="card"><h2>${isOff(j) ? 'Vehicle' : 'Customer and car'} <small><button class="btn" type="button" data-edit="car">Edit</button></small></h2><div class="kv">
@@ -463,40 +539,44 @@ function vJob(){
     <div>${isTransit(j) ? 'Claim on' : 'Insurer'}<b>${esc(j.Insurer || '-')}</b></div><div>Policy no.<b>${esc(j.PolicyNo || '-')}</b></div><div>Claim no.<b>${esc(j.ClaimNo || '-')}</b></div><div>Survey date<b>${j.SurveyAt ? fd(j.SurveyAt) : '-'}</b></div>
     <div>Surveyor<b>${esc(j.Surveyor || '-')}</b></div><div>Surveyor mobile<b>${j.SurveyorMob ? `<a href="tel:${esc(j.SurveyorMob)}">${esc(j.SurveyorMob)}</a>` : '-'}</b></div>
     <div style="grid-column:1/-1">Surveyor email<b>${j.SurveyorEmail ? `<a href="mailto:${esc(j.SurveyorEmail)}">${esc(j.SurveyorEmail)}</a>` : '-'}</b></div>
-    <div>Claim intimated<b>${j.ClaimAt ? fd(j.ClaimAt) : '-'}</b></div>${isCashless(j) ? `<div>DO no. · date<b>${esc(j.DoNo || '-')}${j.DoDate ? ' · ' + fd(j.DoDate) : ''}</b></div><div>DO amount<b>${+j.DoAmount ? rs(j.DoAmount) : '-'}</b></div>` : ''}</div></div>` : ''}
-   <div class="card"><h2>Money <small><button class="btn" type="button" data-edit="money">Edit</button></small></h2>
-    ${[['Estimate', j.Estimate], isIns(j) && ['Approved by insurer', j.Approved], isIns(j) && !isOff(j) && ['Customer share (depreciation, excess)', j.CustShare], !isOff(j) && ['Advance taken', j.Advance],
-       ['CTDMS invoice no.', j.BillNo ? j.BillNo + (j.BillDate ? ' · ' + fd(j.BillDate) : '') : ''], isIns(j) && ['Bill: insurer part', j.BillInsurer], !isOff(j) && ['Bill: customer part', j.BillCustomer], !isOff(j) && ['Customer paid at delivery', j.CustPaid]]
-       .filter(Boolean).map(x => `<div class="money"><span style="color:var(--mut)">${esc(lbl(j, x[0]))}</span><b>${x[0] === 'CTDMS invoice no.' ? esc(x[1] || '-') : x[1] ? rs(x[1]) : '-'}</b></div>`).join('')}
-    ${custDue > 0.5 ? `<div class="money"><span style="color:var(--bad);font-weight:800">Customer still to pay</span><b style="color:var(--bad)">${rs(custDue)}</b></div>` : ''}
-    ${insPays(j) && j.DeliveredAt && (+j.BillInsurer || +j.DoAmount) ? `<div class="money"><span style="color:var(--mut)">Insurer paid · TDS · short</span><b>${rs(j.InsRecd)} · ${rs(j.InsTDS)} · ${rs(j.InsShort)}</b></div><div class="money"><span style="font-weight:800">${j.insDue > 0 ? 'Due from insurer' : 'Insurer settled'}</span><b style="color:${j.insDue > 0 ? 'var(--warn)' : 'var(--ok)'}">${rs(j.insDue)}</b></div>
-       <button class="btn wide" type="button" data-edit="recd" style="margin-top:8px">${lbl(j, 'Insurance payment received')}</button>` : ''}</div>
-   <div class="card" id="phCard"><h2>Photos <small>${FILE.photos.length}</small></h2><div class="ph">
-    ${FILE.photos.map(p => `<a href="${esc(p.Url)}" target="_blank" rel="noopener" style="${p.Thumb ? `background-image:url('${esc(p.Thumb)}')` : ''}"><span>${esc(p.Label)}</span></a>`).join('')}
-    ${['Front', 'Rear', 'Left', 'Right', 'Damage', 'Odometer', ...(isTransit(j) ? ['LR copy'] : isTC(j) ? ['Trade certificate', 'Driver DL', 'Driver statement'] : []), 'Survey', 'Work', 'Finished'].map(l => `<label>+ ${l}<input type="file" accept="image/*" capture="environment" class="hide" data-ph="${l}" multiple></label>`).join('')}</div>
+    <div>Claim intimated<b>${j.ClaimAt ? fd(j.ClaimAt) : '-'}</b></div>${isCashless(j) ? `<div>DO no. · date<b>${esc(j.DoNo || '-')}${j.DoDate ? ' · ' + fd(j.DoDate) : ''}</b></div><div>DO amount<b>${+j.DoAmount ? rs(j.DoAmount) : '-'}</b></div>` : ''}</div>${j.ClaimResult ? `<p class="empty">${esc(j.ClaimResult)} on ${fd(j.ClaimResultAt)}: ${esc(j.ClaimReason)}</p>` : ''}${open && INIT.role !== 'ADVISOR' ? `<button class="btn wide" type="button" id="clBtn" style="margin-top:8px">${j.ClaimResult ? 'Undo this claim result…' : 'Claim rejected or total loss…'}</button>` : ''}</div>` : j.ClaimResult ? `<div class="card"><h2>Claim</h2><p>${esc(j.ClaimResult)} on ${fd(j.ClaimResultAt)}: ${esc(j.ClaimReason)}</p>${open && INIT.role !== 'ADVISOR' ? '<button class="btn wide" type="button" id="clBtn" style="margin-top:8px">Undo this claim result…</button>' : ''}</div>` : ''}
+   <div class="card"><h2>Estimate and bill <small><button class="btn" type="button" data-edit="money">Edit</button></small></h2>
+    ${[['Estimate', j.Estimate], isIns(j) && ['Approved by insurer', j.Approved], n0(j.ExtraAppr) && ['Extra approved later', j.ExtraAppr], isIns(j) && !isOff(j) && ['Customer share (depreciation, excess)', j.CustShare],
+       ['CTDMS invoice no.', j.BillNo ? j.BillNo + (j.BillDate ? ' · ' + fd(j.BillDate) : '') : ''], isIns(j) && ['Bill: insurer part', j.BillInsurer], !isOff(j) && ['Bill: customer part', j.BillCustomer]]
+       .filter(Boolean).map(x => `<div class="money"><span style="color:var(--mut)">${esc(lbl(j, x[0]))}</span><b>${x[0] === 'CTDMS invoice no.' ? esc(x[1] || '-') : x[1] ? rs(x[1]) : '-'}</b></div>`).join('')}</div>
+   ${payCard()}${extraCard()}${noteCard()}${docCard()}
+   <div class="card" id="phCard"><h2>Photos <small>${FILE.photos.filter(x => x.Kind !== 'Doc').length}</small></h2>
+    <div class="opts" id="camK" style="grid-template-columns:1fr 1fr;margin-bottom:8px"><button type="button" data-cam="cam" class="${CAM === 'cam' ? 'on' : ''}">Use camera</button><button type="button" data-cam="gal" class="${CAM === 'gal' ? 'on' : ''}">From gallery</button></div><div class="ph">
+    ${FILE.photos.filter(x => x.Kind !== 'Doc').map(p => `<a href="#" data-fid="${esc(p.fid || '')}" data-th="${esc(p.Thumb || '')}" style="${p.Thumb ? `background-image:url('${esc(p.Thumb)}')` : ''}"><span>${esc(p.Label)}</span></a>`).join('')}
+    ${j.Status === 'Cancelled' ? '' : ['Front', 'Rear', 'Left', 'Right', 'Damage', 'Odometer', 'Survey', 'Work', 'Finished'].map(l => `<label>+ ${l}<input type="file" accept="image/*" ${CAM === 'cam' ? 'capture="environment"' : 'multiple'} class="hide" data-ph="${l}"></label>`).join('')}</div>
     <p class="empty">Arrival photos protect us in any dispute and are needed by insurers.</p></div>
-   <div class="card"><h2>History</h2><div class="tl">${FILE.moves.slice().reverse().map(m => `<div><b>${esc(m.To || 'Amount changed')}</b> · ${fd(m.At)} ${esc(String(m.At).slice(11, 16))} · ${esc(m.By)}${m.Note ? ' · ' + esc(m.Note) : ''}</div>`).join('')}</div>
-    ${open && INIT.role !== 'ADVISOR' ? `<button class="btn wide" type="button" id="cancelJob" style="margin-top:10px;color:var(--bad)">Cancel this file…</button>` : ''}</div>`;
+   <div class="card" id="hsCard"><h2>History</h2><div class="tl">${FILE.moves.slice().reverse().map(m => `<div><b>${esc(m.To || 'Update')}</b> · ${fd(m.At)} ${esc(String(m.At).slice(11, 16))} · ${esc(m.By)}${m.Note ? ' · ' + esc(m.Note) : ''}</div>`).join('')}</div>
+    ${open && INIT.role !== 'ADVISOR' ? `<button class="btn wide" type="button" id="cancelJob" style="margin-top:10px;color:var(--bad)">Cancel this file…</button>` : ''}${!open && INIT.role !== 'ADVISOR' ? '<button class="btn wide" type="button" id="reJob" style="margin-top:10px">Open this file again…</button>' : ''}</div>`;
   if ($('mvNext')) $('mvNext').onclick = () => move(next);
   if ($('mvOther')) $('mvOther').onclick = () => pickStage();
+  if ($('clBtn')) $('clBtn').onclick = claimBox; if ($('nAdd')) $('nAdd').onclick = noteBox;
+  if ($('xAdd')) $('xAdd').onclick = () => dlg('Extra damage found', `<label class="f">What was found<textarea class="in" id="xW" placeholder="Radiator support bent, seen after opening the bumper"></textarea></label><label class="f">Extra estimate (₹)<input class="in" id="xA" inputmode="decimal" autocomplete="off"></label><p class="empty">Kindly take photos of it under Photos, Damage.</p>`, 'Save', async () => { await act('bsExtra', {what: $('xW').value, amount: $('xA').value}); toast('Saved. Approval awaited.'); });
+  if ($('reJob')) $('reJob').onclick = () => dlg('Open this file again', `<label class="f">Stage the car is in now<select class="in" id="rS"><option value="">Choose</option>${S.map(x => `<option>${esc(x)}</option>`).join('')}</select></label><label class="f">Reason<textarea class="in" id="dWhy"></textarea></label>`, 'Open again', async () => { await act('bsReopen', {to: $('rS').value, reason: $('dWhy').value}); toast('The file is open again.'); });
+  if ($('camK')) $('camK').onclick = e => { const b = e.target.closest('[data-cam]'); if (!b) return; CAM = b.dataset.cam; const y = window.scrollY; vJob(); window.scrollTo(0, y); };
   if ($('cancelJob')) $('cancelJob').onclick = () => dlg('Cancel this file', `<label class="f">Reason<textarea class="in" id="dWhy"></textarea></label>`, 'Cancel the file', async () => { const r = await jsonp('bsCancel', {id: j.ID, reason: $('dWhy').value}); FILE.job = r.job; upsert(r.job); vJob(); });
 }
 function move(to, note){
   const j = FILE.job;
   if (to === 'Estimate approved' && !(+j.Approved)) return editBox('money', 'Kindly enter the amount approved by the insurer, then move the car.');
-  const S = j.stages, past = st => S.indexOf(to) >= S.indexOf(st) && S.indexOf(st) >= 0;
+  const S = j.stages, past = st => S.indexOf(to) > S.indexOf(j.Stage) && S.indexOf(to) >= S.indexOf(st) && S.indexOf(st) >= 0;
   if (isOff(j) && past('Bill submission') && (!j.BillNo || !(+j.BillInsurer))) return editBox('money', 'Kindly enter the claim bill number and amount first.');
   if ((past('Bill submission') || past('Bill generated')) && !j.BillNo) return editBox('money', 'Kindly enter the CTDMS invoice number and bill amounts first.');
   if (to === 'DO received' && !(+j.DoAmount)) return editBox('ins', 'Kindly enter the DO details from the insurer first.');
+  if (isCashless(j) && past('Bill submission') && !(+j.BillInsurer)) return editBox('money', 'Kindly enter the insurer part of the bill first.');
   if (!isOff(j) && (past('Bill submission') || past('Bill generated')) && String(j.BillCustomer || '').trim() === '') return editBox('money', 'Kindly enter the customer part of the bill (0 if the customer has nothing to pay).');
-  const cd = isOff(j) ? 0 : (+j.BillCustomer || 0) - (+j.CustPaid || 0) - (+j.Advance || 0);
-  if (past('Customer payment received') && cd > 0.5 && !note) {   // money pending: only the owner may let the car go
-    if (INIT.role !== 'OWNER') return editBox('money', `The customer still has ${rs(cd)} to pay. Kindly enter the payment. Only the owner can allow the car to go with money pending.`);
-    return dlg(`${rs(cd)} still to come from the customer`, `<p>If the customer has paid, kindly close this and enter the payment in Money. To let the car move on with the money pending, write the reason. It is kept in the history.</p><label class="f">Reason<textarea class="in" id="dWhy"></textarea></label>`, 'Allow with money pending', async () => {
-      const r = await jsonp('bsMove', {id: j.ID, to, note: $('dWhy').value}); toast('Moved to ' + to + '.'); FILE.job = r.job; upsert(r.job); openJob(j.ID); });
-  }
-  if (/^(Insurance|Claim) payment received$/.test(to) && !(+j.InsRecd)) return editBox('recd', 'Kindly enter the payment received from the insurer.');
-  run(async () => { const r = await jsonp('bsMove', {id: j.ID, to, note: note || ''}); toast('Moved to ' + to + '.'); await openJob(j.ID); });
+  const cd = isOff(j) ? 0 : n0(j.BillCustomer) - n0(j.CustPaid) - n0(j.Advance);
+  if (past('Customer payment received') && S.indexOf(j.Stage) < S.indexOf('Customer payment received') && cd > 0.5 && INIT.role !== 'OWNER') return payBox('Customer', `The customer still has ${rs(cd)} to pay. Kindly enter the payment. Only the owner can allow the car to go with money pending.`);
+  if (/^(Insurance|Claim) payment received$/.test(to) && j.insLeft > 0.5) return payBox('Insurer', 'Kindly enter the payment received. The file completes by itself when nothing is due.');
+  const go1 = async why => { const x = await jsonp('bsMove', {id: j.ID, to, note: why || ''});
+    if (!x.ask) { setFile(x); toast('Moved to ' + to + '.'); return true; }
+    dlg('Allow without completing this?', `<p>${esc(x.ask[0].toUpperCase() + x.ask.slice(1))}.</p><p class="empty">As the owner you can allow it. Kindly write the reason. It is kept in the history.</p><label class="f">Reason<textarea class="in" id="dWhy"></textarea></label>`, 'Allow', async () => { if ($('dWhy').value.trim().length < 3) throw new Error('Kindly write the reason.'); await go1($('dWhy').value); });
+    return false; };
+  run(() => go1(note));
 }
 function pickStage(){
   const j = FILE.job, S = j.stages, at = S.indexOf(j.Stage);
@@ -505,26 +585,27 @@ function pickStage(){
   $('dlgBox').querySelector('.opts').onclick = e => { const b = e.target.closest('[data-s]'); if (!b || b.dataset.s === j.Stage) return; closeDlg(); const n = $('dNote') ? $('dNote').value : ''; move(b.dataset.s, n); };
 }
 const EDIT = {
-  car: ['Vehicle details', [['Customer', 'Customer', '', 3], ['Mobile', 'Mobile', 'numeric', 3], ['Chassis', 'Chassis no.', '', 4], ['Model', 'Model'], ['Colour', 'Colour', '', 4], ['Transporter', 'Transporter', '', 5], ['LrNo', 'LR no.', '', 5], ['TruckNo', 'Truck no.', '', 5], ['TcNo', 'Trade certificate no.', '', 7], ['Driver', 'Driver', '', 7], ['DriverDl', 'Driver DL no.', '', 7], ['Route', 'Journey (from – to)', '', 7], ['AccidentAt', 'Accident date', 'date', 7], ['AccidentPlace', 'Accident place', '', 7], ['Km', 'Odometer (km)', 'numeric', 3], ['Promised', 'Promised delivery', 'date'], ['DmsJobNo', 'RO no. (CTDMS)', '', 3], ['Advisor', 'Advisor'], ['Damage', 'Damage', 'area'], ['Items', 'Items in car', '', 3], ['Note', 'Note', 'area']]],
+  car: ['Vehicle details', [['Customer', 'Customer', '', 3], ['Mobile', 'Mobile', 'numeric', 3], ['Chassis', 'Chassis no.', '', 4], ['Model', 'Model'], ['Colour', 'Colour', '', 4], ['Transporter', 'Transporter', '', 5], ['LrNo', 'LR no.', '', 5], ['TruckNo', 'Truck no.', '', 5], ['TcNo', 'Trade certificate no.', '', 7], ['Driver', 'Driver', '', 7], ['DriverDl', 'Driver DL no.', '', 7], ['Route', 'Journey (from – to)', '', 7], ['AccidentAt', 'Accident date', 'date', 7], ['AccidentPlace', 'Accident place', '', 7], ['Km', 'Odometer (km)', 'numeric', 3], ['Promised', 'Promised delivery', 'date'], ['DmsJobNo', 'RO no. (CTDMS)', '', 3], ['Advisor', 'Advisor'], ['Damage', 'Damage', 'area'], ['Items', 'Items in car', '', 3]]],
   ins: ['Insurance', [['Insurer', 'Insurer', 'ins'], ['PolicyNo', 'Policy no.'], ['ClaimNo', 'Claim no.'], ['ClaimAt', 'Claim intimated on', 'date'], ['Surveyor', 'Surveyor name'], ['SurveyorMob', 'Surveyor mobile', 'numeric'], ['SurveyorEmail', 'Surveyor email', 'email'], ['DoNo', 'DO no.', '', 2], ['DoDate', 'DO date', 'date', 2], ['DoAmount', 'DO amount (₹)', 'numeric', 2], ['SurveyAt', 'Survey date', 'date']]],
-  money: ['Money', [['Estimate', 'Estimate (₹)', 'numeric'], ['Approved', 'Approved by insurer (₹)', 'numeric', 1], ['CustShare', 'Customer share (₹)', 'numeric', 6], ['Advance', 'Advance taken (₹)', 'numeric', 3],
-    ['BillNo', 'CTDMS invoice no.'], ['BillDate', 'CTDMS invoice date', 'date'], ['BillInsurer', 'Bill: insurer part (₹)', 'numeric', 1], ['BillCustomer', 'Bill: customer part (₹)', 'numeric', 3], ['CustPaid', 'Customer paid at delivery (₹)', 'numeric', 3]]],
-  recd: ['Insurance payment received', [['InsRecd', 'Amount received (₹)', 'numeric'], ['InsTDS', 'TDS deducted (₹)', 'numeric'], ['InsShort', 'Short payment / disallowed (₹)', 'numeric'], ['InsRecdAt', 'Date received', 'date'], ['InsUTR', 'UTR / reference']]]
+  money: ['Estimate and bill', [['Estimate', 'Estimate (₹)', 'numeric'], ['Approved', 'Approved by insurer (₹)', 'numeric', 1], ['CustShare', 'Customer share (₹)', 'numeric', 6],
+    ['BillNo', 'CTDMS invoice no.'], ['BillDate', 'CTDMS invoice date', 'date'], ['BillInsurer', 'Bill: insurer part (₹)', 'numeric', 1], ['BillCustomer', 'Bill: customer part (₹)', 'numeric', 3]]]
 };
 const insList = j => isTransit(j) ? INIT.claimOn.concat(INIT.insurers) : INIT.insurers;
 function editBox(k, msg){
   const j = FILE.job, e = EDIT[k];
   const flds = e[1].filter(x => ({1: isIns(j), 2: isCashless(j), 3: !isOff(j), 4: isOff(j), 5: isTransit(j), 7: isTC(j), 6: isIns(j) && !isOff(j)})[x[3]] ?? true).map(x => `<label class="f">${esc(x[0] === 'Insurer' && isTransit(j) ? 'Claim on' : lbl(j, x[1]))}${x[2] === 'area' ? `<textarea class="in" data-k="${x[0]}">${esc(j[x[0]] || '')}</textarea>` : x[2] === 'ins' ? `<select class="in" data-k="${x[0]}"><option value=""></option>${insList(j).map(i => `<option ${i === j.Insurer ? 'selected' : ''}>${esc(i)}</option>`).join('')}</select>` :
     `<input class="in" data-k="${x[0]}" ${x[2] === 'date' ? 'type="date"' : x[2] === 'numeric' ? 'inputmode="decimal"' : x[2] === 'email' ? 'type="email"' : ''} value="${esc(j[x[0]] || '')}" autocomplete="off">`}</label>`).join('');
-  dlg(lbl(j, e[0]), (msg ? `<p style="color:var(--warn);font-weight:700">${esc(msg)}</p>` : '') + `<div class="grid2">${flds}</div>`, 'Save', async () => {
+  dlg(lbl(j, e[0]), (msg ? `<p style="color:var(--warn);font-weight:700">${esc(msg)}</p>` : '') + `<div class="grid2">${flds}</div>${k === 'car' && j.Promised ? '<label class="f hide" id="pwL">Reason for changing the promised date<input class="in" id="pw" autocomplete="off"></label>' : ''}`, 'Save', async () => {
     const f = {}; $('dlgBox').querySelectorAll('[data-k]').forEach(i => { f[i.dataset.k] = i.value; });
-    const r = await jsonp('bsSave', {id: j.ID, f}); FILE.job = r.job; if (r.moves) FILE.moves = r.moves; upsert(r.job); vJob(); toast('Saved.');
+    Object.keys(f).forEach(x => { if (String(f[x]) === String(j[x] || '')) delete f[x]; });   // only what was changed here, so another person's entry is not overwritten
+    if (!Object.keys(f).length) return; await act('bsSave', {f, why: $('pw') ? $('pw').value : ''}); toast('Saved.');
   });
+  const pi = k === 'car' && $('pwL') && $('dlgBox').querySelector('[data-k=Promised]'); if (pi) pi.addEventListener('input', () => $('pwL').classList.toggle('hide', pi.value === j.Promised));
 }
 function dlg(title, html, okText, ok){
   $('dlgBox').innerHTML = `<h3>${esc(title)}</h3>${html}<div style="display:flex;gap:8px">${ok ? `<button class="btn pri" type="button" id="dOk" style="flex:1">${esc(okText)}</button>` : ''}<button class="btn" type="button" id="dNo" style="flex:${ok ? 'none' : 1}">Close</button></div>`;
   $('dlg').classList.remove('hide'); $('dNo').onclick = closeDlg;
-  if (ok) $('dOk').onclick = () => run(async () => { await ok(); closeDlg(); });
+  if (ok) { const box = $('dOk'); box.onclick = () => run(async () => { box.disabled = true; try { await ok(); if ($('dOk') === box) closeDlg(); } finally { box.disabled = false; } }); }
   const first = $('dlgBox').querySelector('input,textarea,select'); if (first) first.focus();
 }
 function closeDlg(){ $('dlg').classList.add('hide'); }
@@ -537,10 +618,15 @@ function shrink(file, max, q){
     img.onerror = () => { URL.revokeObjectURL(u); rej(new Error('This file is not a photo.')); }; img.src = u; });
 }
 $('view').addEventListener('change', e => {
+  const dc = e.target.closest('[data-doc]');
+  if (dc && dc.files.length) { const f = dc.files[0], label = dc.dataset.doc, id = FILE.job.ID; return run(async () => {
+    const pdf = f.type === 'application/pdf' || /\.pdf$/i.test(f.name); if (pdf && f.size > 5 * 1024 * 1024) throw new Error('This PDF is larger than 5 MB. Kindly make it smaller and try again.');
+    const data = pdf ? await new Promise((ok, no) => { const rd = new FileReader(); rd.onload = () => ok('data:application/pdf;base64,' + String(rd.result).split(',')[1]); rd.onerror = () => no(new Error('This file could not be read.')); rd.readAsDataURL(f); }) : await shrink(f, 2000, .82), thumb = pdf ? '' : await shrink(f, 240, .6);
+    const r = await post('bsPhoto', {id, kind: 'Doc', label, data, thumb}); if (!FILE || FILE.job.ID !== id) return; FILE.photos.push(r.photo); if (r.job) FILE.job = r.job; upsert(FILE.job); const y = window.scrollY; vJob(); window.scrollTo(0, y); toast(label + ' saved.'); }); }
   const inp = e.target.closest('[data-ph]'); if (!inp || !inp.files.length) return;
   const files = [...inp.files], label = inp.dataset.ph, id = FILE.job.ID;
-  run(async () => { for (const f of files) { const data = await shrink(f, 1600, .8), thumb = await shrink(f, 240, .6); const r = await post('bsPhoto', {id, label, data, thumb}); FILE.photos.push(r.photo); }
-    toast(files.length + ' photo' + (files.length > 1 ? 's' : '') + ' saved.'); vJob(); });
+  run(async () => { for (const f of files) { const data = await shrink(f, 1600, .8), thumb = await shrink(f, 240, .6); const r = await post('bsPhoto', {id, label, data, thumb}); if (FILE && FILE.job.ID === id) FILE.photos.push(r.photo); }
+    toast(files.length + ' photo' + (files.length > 1 ? 's' : '') + ' saved.'); if (VIEW === 'job' && FILE.job.ID === id) { const y = window.scrollY; vJob(); window.scrollTo(0, y); } });
 });
 /* ---------- clicks ---------- */
 $('view').addEventListener('click', e => {
@@ -548,11 +634,29 @@ $('view').addEventListener('click', e => {
   const g = e.target.closest('[data-go]'); if (g) { const v = g.dataset.go; if (v === 'ins') return go('ins'); FILTER = v; return go('cars'); }
   const f = e.target.closest('[data-f]'); if (f) { FILTER = f.dataset.f; return vCars(); }
   const ed = e.target.closest('[data-edit]'); if (ed) return editBox(ed.dataset.edit);
+  const fi = e.target.closest('[data-fid]'); if (fi) { e.preventDefault(); return fi.dataset.fid ? showFile(fi.dataset.fid, fi.dataset.th) : toast('This photo is not available.'); }
+  const jp = e.target.closest('[data-jump]'); if (jp && $(jp.dataset.jump)) return $(jp.dataset.jump).scrollIntoView({behavior: 'smooth', block: 'start'});
+  const py = e.target.closest('[data-pay]'); if (py) return payBox(py.dataset.pay);
+  const pc = e.target.closest('[data-pc]'); if (pc) return dlg('Cancel this payment entry', '<p class="empty">The entry stays in the list, marked cancelled.</p><label class="f">Reason<textarea class="in" id="dWhy"></textarea></label>', 'Cancel the entry', async () => { await act('bsPayCancel', {pay: pc.dataset.pc, reason: $('dWhy').value}); toast('Entry cancelled.'); });
+  const na = e.target.closest('[data-na]'); if (na) return run(async () => { const y = window.scrollY; await act('bsDocNa', {label: na.dataset.na, na: na.dataset.v}); window.scrollTo(0, y); });
+  const xs = e.target.closest('[data-xs]'); if (xs) { const x = FILE.extras.find(q => q.XID === xs.dataset.xs), who = isIns(FILE.job) ? 'insurer' : 'customer'; let k = 'Approved';
+    dlg('Decision on the extra estimate', `<p>${esc(x.What)} · ${rs(x.Amount)}</p><div class="opts" id="xK" style="grid-template-columns:1fr 1fr"><button type="button" data-k5="Approved" class="on">Approved by ${who}</button><button type="button" data-k5="Refused">Refused by ${who}</button></div><label class="f">Approved amount (₹)<input class="in" id="xA" inputmode="decimal" value="${esc(x.Amount)}"></label>`, 'Save', async () => { await act('bsExtraSet', {xid: x.XID, status: k, amount: $('xA').value}); toast('Saved.'); });
+    $('xK').onclick = v => { const b = v.target.closest('[data-k5]'); if (!b) return; k = b.dataset.k5; $('xK').querySelectorAll('button').forEach(q => q.classList.toggle('on', q === b)); $('xA').parentNode.classList.toggle('hide', k !== 'Approved'); }; }
 });
 function go(v){ if (v === 'new' && VIEW !== 'new') NEWF = {}; VIEW = v; CUR = null; setNav(v); window.scrollTo(0, 0); ({today: vToday, cars: vCars, ins: vIns, new: vNew, rep: vRep})[v](); }
 $('nav').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (b) { if (b.dataset.v !== 'cars') FILTER = ''; go(b.dataset.v); } });
 $('backBtn').onclick = () => go(VIEW === 'job' ? (document.querySelector('#nav .on') || {}).dataset?.v || 'today' : 'today');
-async function load(){ REP = null; const r = await jsonp('bsList', {}); JOBS = r.jobs; if (VIEW === 'job' && CUR) await openJob(CUR); else go(VIEW === 'job' ? 'today' : VIEW); }
+/* live updates: every 15 seconds the screen asks if anything changed, and refreshes by itself unless someone is typing */
+const calm = () => document.visibilityState === 'visible' && !busyN && INIT && $('dlg').classList.contains('hide') && $('viewer').classList.contains('hide') && ['today', 'cars', 'ins', 'job'].includes(VIEW) && !/^(TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || '') && !(document.activeElement && document.activeElement.id === 'q');
+async function liveCheck(){
+  if (!calm()) return;
+  try { const v = (await jsonp('bsRev', {})).ver; if (!v || v === VER || !calm()) return;
+    const w = VIEW, c = CUR, r = await jsonp('bsList', ALLC ? {all: 1} : {}), f = w === 'job' && c ? await jsonp('bsGet', {id: c}) : null; if (!calm() || VIEW !== w || CUR !== c) return;
+    VER = r.ver || v; JOBS = r.jobs; REP = null; const y = window.scrollY; if (f) { FILE = f; upsert(f.job); vJob(); } else ({today: vToday, cars: vCars, ins: vIns})[w](); window.scrollTo(0, y);
+  } catch (e) {}
+}
+setInterval(liveCheck, 15000); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') liveCheck(); });
+async function load(){ REP = null; const r = await jsonp('bsList', ALLC ? {all: 1} : {}); JOBS = r.jobs; VER = r.ver || ''; if (VIEW === 'job' && CUR) await openJob(CUR); else go(VIEW === 'job' ? 'today' : VIEW); }
 $('refresh').onclick = () => run(load);
 (async () => {
   if (!tok()) { $('gate').classList.remove('hide'); $('gate').innerHTML = '<b>Please open Bodyshop from the Staff Portal.</b><button class="btn pri" type="button" onclick="location.href=\'' + PORTAL + '\'">Go to Staff Portal</button>'; $('nav').classList.add('hide'); return; }
