@@ -71,7 +71,7 @@ label.f{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:70
 .ph label{border:1px dashed var(--sil);color:var(--ink);background:var(--card);align-items:center;justify-content:center;cursor:pointer;font-size:12px}
 .ph a span{background:rgba(0,0,0,.55);border-radius:4px;padding:1px 4px}
 .tl{font-size:12px;color:var(--mut);display:flex;flex-direction:column;gap:6px}.tl b{color:var(--ink)}
-nav.bot{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:4px 0 calc(4px + env(safe-area-inset-bottom));z-index:5}
+nav.bot{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:4px 0 calc(4px + env(safe-area-inset-bottom));z-index:5}
 nav.bot button{background:none;border:0;min-height:52px;font-size:12px;font-weight:800;color:var(--mut)}nav.bot button.on{color:var(--red)}
 #toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:10px;font-size:14px;font-weight:600;z-index:20;max-width:92vw}
 #busy{position:fixed;top:0;left:0;right:0;height:3px;background:var(--red);z-index:30;animation:b 1s linear infinite}@keyframes b{0%{opacity:.3}50%{opacity:1}100%{opacity:.3}}
@@ -80,6 +80,9 @@ nav.bot button{background:none;border:0;min-height:52px;font-size:12px;font-weig
 .dlg .box{background:var(--card);width:100%;max-width:560px;border-radius:16px 16px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px;max-height:85vh;overflow:auto}
 .dlg h3{font-size:17px;font-weight:800}
 .empty{color:var(--mut);font-size:13px;padding:6px 0}
+.car .t .chip{flex:none;align-self:flex-start}.card .car+.car{margin-top:8px}
+.nf .grid2{grid-template-columns:repeat(2,minmax(0,1fr));align-items:end}.nf .wd{grid-column:1/-1}
+@media(min-width:700px){.nf .grid2{grid-template-columns:repeat(3,minmax(0,1fr))}}
 </style>
 </head>
 <body>
@@ -96,7 +99,8 @@ nav.bot button{background:none;border:0;min-height:52px;font-size:12px;font-weig
   <button type="button" data-v="today" class="on">Today</button>
   <button type="button" data-v="cars">Cars</button>
   <button type="button" data-v="ins">Insurance</button>
-  <button type="button" data-v="new">+ New car</button>
+  <button type="button" data-v="new">+ New</button>
+  <button type="button" data-v="rep">Reports</button>
 </nav>
 <div id="toast" class="hide" role="status"></div>
 <div id="dlg" class="dlg hide"><div class="box" id="dlgBox"></div></div>
@@ -137,46 +141,63 @@ let tt; function toast(m, ms = 2800){ const t = $('toast'); t.textContent = m; t
 
 let INIT = null, JOBS = [], VIEW = 'today', CUR = null, FILTER = '', Q = '', NEWF = {};
 const isIns = j => /claim/i.test(j.PayType || ''), isCashless = j => /cashless/i.test(j.PayType || '') && !/non.?cashless/i.test(j.PayType || '');
-const PRE_SURVEY = ['Arrived', 'Customer documentation', 'Estimate created', 'Claim intimated', 'Surveyor appointed'];
+// 25 Dec 2026: offline claims (our own stock car, or a car damaged on the way to us): kept only in this app, not in CTDMS
+// transit is of two kinds: sent by TKM on a truck (isTransit), or driven by us on our trade certificate (isTC)
+const isStock = j => /^stock/i.test(j.PayType || ''), isTC = j => /^transit.*trade/i.test(j.PayType || ''), isTransit = j => /^transit/i.test(j.PayType || '') && !isTC(j), isOff = j => isStock(j) || isTransit(j) || isTC(j);
+const KIND = {cust: 'Customer cars', stock: 'Stock vehicles', transit: 'Transit: TKM dispatch', tc: 'Transit: trade certificate'}, kindOf = j => isStock(j) ? 'stock' : isTC(j) ? 'tc' : isTransit(j) ? 'transit' : 'cust';
+const insPays = j => isCashless(j) || isOff(j);                       // the insurer (or transporter) pays us
+const nameOf = j => j.RegNo || 'Chassis …' + String(j.Chassis || '').slice(-6);
+const outOf = j => isOff(j) ? 'Back in stock' : 'Vehicle delivered';
+const lbl = (j, t) => isOff(j) ? t.replace('CTDMS invoice', 'Claim bill').replace('Bill: insurer part', 'Claim bill amount').replace('Insurance payment', isTransit(j) ? 'Claim payment' : 'Insurance payment').replace('Promised delivery', 'To be ready by').replace('Payment type', 'Type') : t;
+const PRE_SURVEY = ['Damage noted on LR', 'Accident report taken', 'Arrived', 'Customer documentation', 'Estimate created', 'Claim intimated', 'Surveyor appointed'];
 const flags = j => {
   const f = [];
+  if (j.insDue > 0) f.push([j.insDays > 30 ? 'bad' : 'warn', rs(j.insDue) + ' due · ' + j.insDays + ' days']);
+  if (j.custDue > 0) f.push(['warn', 'Customer to pay ' + rs(j.custDue)]);
   if (j.late) f.push(['bad', dur(j.hoursInStage) + ' in ' + j.Stage]);
   if (j.promiseMissed) f.push(['bad', 'Promised ' + fd(j.Promised) + ' · missed']);
-  else if (j.Promised === todayIst() && j.Status === 'Open') f.push(['warn', 'Promised today']);
+  else if (j.Promised === todayIst() && j.Status === 'Open') f.push(['warn', isOff(j) ? 'To be ready today' : 'Promised today']);
   return f;
 };
-const carCard = j => `<button class="car" type="button" data-open="${esc(j.ID)}"><span class="t"><span>${esc(j.RegNo)} · ${esc(j.Model || 'Toyota')}</span><span class="chip ${j.Status === 'Closed' ? 'ok' : j.Status === 'Cancelled' ? 'bad' : ''}">${esc(j.Status === 'Open' ? j.Stage : j.Status)}</span></span>
-  <span class="m">${esc(j.Customer || '')} · ${esc(j.PayType || '')}${j.Insurer ? ' · ' + esc(j.Insurer.replace(/ General Insurance| Insurance/,'')) : ''} · ${esc(j.ID)}</span>
-  ${flags(j).length ? `<span class="chips">${flags(j).map(f => `<span class="chip ${f[0]}">${esc(f[1])}</span>`).join('')}</span>` : ''}</button>`;
+const carCard = j => `<button class="car" type="button" data-open="${esc(j.ID)}"><span class="t"><span>${esc(nameOf(j))} · ${esc(j.Model || 'Toyota')}</span><span class="chip ${j.Status === 'Closed' ? 'ok' : j.Status === 'Cancelled' ? 'bad' : ''}">${esc(j.Status === 'Open' ? j.Stage : j.Status)}</span></span>
+  <span class="m">${isOff(j) ? '' : esc(j.Customer || '') + ' · '}${esc(j.PayType || '')}${j.Insurer ? ' · ' + esc(j.Insurer.replace(/ General Insurance| Insurance/,'')) : ''} · ${esc(j.ID)}</span>
+  ${flags(j).length || isOff(j) ? `<span class="chips">${isOff(j) ? '<span class="chip blue">Offline · not in CTDMS</span>' : ''}${flags(j).map(f => `<span class="chip ${f[0]}">${esc(f[1])}</span>`).join('')}</span>` : ''}</button>`;
 function head(title, sub, back){ $('title').textContent = title; $('sub').textContent = sub || ''; $('backBtn').classList.toggle('hide', !back); }
 function setNav(v){ document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.v === v)); }
 
+// stages with the car still in the bodyshop
+const WSTAGES = () => INIT.allStages.filter(s => !['Vehicle delivered', 'Back in stock', 'Insurance payment received', 'Claim payment received'].includes(s));
 /* ---------- Today ---------- */
 function vToday(){
-  const open = JOBS.filter(j => j.Status === 'Open'), t = todayIst();
+  const open = JOBS.filter(j => j.Status === 'Open' && !j.DeliveredAt), t = todayIst(), off = k => open.filter(j => kindOf(j) === k).length;
+  const cdue = JOBS.filter(j => j.custDue > 0);
   head('Bodyshop · ' + fd(t), open.length + ' car' + (open.length === 1 ? '' : 's') + ' in the bodyshop · ' + open.filter(j => j.Promised === t).length + ' promised today');
   const n = st => open.filter(j => j.Stage === st).length;
   const surveyWait = open.filter(j => isIns(j) && PRE_SURVEY.includes(j.Stage)).length;
   const late = open.filter(j => j.late || j.promiseMissed), parts = open.filter(j => j.Stage === 'Parts').length;
   const due = JOBS.filter(j => j.insDue > 0);
   const tiles = [['bad', late.length, 'Late or past promised date', 'late'], ['warn', surveyWait, 'Survey awaited', 'survey'], ['warn', n('Survey done'), 'Approval awaited', 'Survey done'],
-    ['warn', parts, 'Waiting for parts', 'Parts'], ['warn', n('Bill submission'), 'DO awaited from insurer', 'Bill submission'], ['', rs(due.reduce((a, j) => a + j.insDue, 0)), 'Due from insurers', 'ins']];
+    ['warn', parts, 'Waiting for parts', 'Parts'], ['warn', open.filter(j => j.Stage === 'Bill submission' && isCashless(j)).length, 'DO awaited from insurer', 'Bill submission'], ['', rs(due.reduce((a, j) => a + j.insDue, 0)), 'Due from insurers', 'ins']];
   $('view').innerHTML = `<div class="tiles">${tiles.map(x => `<button class="tile ${x[0]}" type="button" data-go="${esc(x[3])}"><b>${x[1]}</b><span>${esc(x[2])} ›</span></button>`).join('')}</div>
    <div class="card"><h2>Needs attention <small>${late.length}</small></h2>${late.length ? late.map(carCard).join('') : '<p class="empty">Nothing late. Well done.</p>'}</div>
-   <div class="card"><h2>Cars by stage</h2>${INIT.stages.slice(0, -1).map(st => `<button class="row" type="button" data-go="${esc(st)}"><span class="l">${esc(st)}</span>${open.filter(j => j.Stage === st && j.late).length ? `<span class="chip bad">${open.filter(j => j.Stage === st && j.late).length} late</span>` : ''}<span class="r">${n(st)}</span></button>`).join('')}</div>`;
+   <div class="card"><h2>Offline claims <small>not in CTDMS</small></h2>${['stock', 'transit', 'tc'].map(k => `<button class="row" type="button" data-go="k:${k}"><span class="l">${KIND[k]}</span><span class="r">${off(k)}</span></button>`).join('')}</div>
+   ${cdue.length ? `<div class="card"><h2>Delivered, customer still to pay <small>${rs(cdue.reduce((a, j) => a + j.custDue, 0))}</small></h2>${cdue.map(carCard).join('')}</div>` : ''}
+   <div class="card"><h2>Cars by stage</h2>${WSTAGES().filter(st => INIT.stages.includes(st) || n(st)).map(st => `<button class="row" type="button" data-go="${esc(st)}"><span class="l">${esc(st)}</span>${open.filter(j => j.Stage === st && j.late).length ? `<span class="chip bad">${open.filter(j => j.Stage === st && j.late).length} late</span>` : ''}<span class="r">${n(st)}</span></button>`).join('')}</div>`;
 }
 /* ---------- Cars ---------- */
 function vCars(){
-  head('Cars', 'Every open file, and delivered cars still awaiting insurer money');
+  head('Cars', 'Every open file, and cars handed over with money still awaited');
   let L = JOBS.slice();
-  if (FILTER === 'late') L = L.filter(j => j.late || j.promiseMissed);
+  if (FILTER.startsWith('k:')) L = L.filter(j => kindOf(j) === FILTER.slice(2) && j.Status === 'Open');
+  else if (FILTER === 'cdue') L = L.filter(j => j.custDue > 0);
+  else if (FILTER === 'late') L = L.filter(j => j.late || j.promiseMissed);
   else if (FILTER === 'survey') L = L.filter(j => j.Status === 'Open' && isIns(j) && PRE_SURVEY.includes(j.Stage));
   else if (FILTER === 'Closed') L = L.filter(j => j.Status === 'Closed');
   else if (FILTER === 'insdue') L = L.filter(j => j.insDue > 0);
   else if (FILTER) L = L.filter(j => j.Status === 'Open' && j.Stage === FILTER);
-  if (Q) { const q = Q.toLowerCase().replace(/\s/g, ''); L = L.filter(j => [j.RegNo, j.Customer, j.Mobile, j.ID, j.ClaimNo, j.Model].join(' ').toLowerCase().replace(/\s/g, '').includes(q)); }
-  const fl = [['', 'All'], ['late', 'Late'], ['survey', 'Survey awaited']].concat(INIT.stages.slice(0, -1).map(s => [s, s])).concat([['insdue', 'Insurer payment due'], ['Closed', 'Closed']]);
-  $('view').innerHTML = `<input class="in" id="q" placeholder="Search registration, customer, mobile, claim no." value="${esc(Q)}" aria-label="Search cars">
+  if (Q) { const q = Q.toLowerCase().replace(/\s/g, ''); L = L.filter(j => [j.RegNo, j.Chassis, j.Customer, j.Mobile, j.ID, j.ClaimNo, j.Model].join(' ').toLowerCase().replace(/\s/g, '').includes(q)); }
+  const fl = [['', 'All'], ['k:cust', 'Customer cars'], ['k:stock', 'Stock vehicles'], ['k:transit', KIND.transit], ['k:tc', KIND.tc], ['late', 'Late'], ['survey', 'Survey awaited'], ['insdue', 'Insurer payment due'], ['cdue', 'Customer payment due']].concat(WSTAGES().map(s => [s, s])).concat([['Closed', 'Closed']]);
+  $('view').innerHTML = `<input class="in" id="q" placeholder="Search registration, chassis, customer, claim no." value="${esc(Q)}" aria-label="Search cars">
     <div class="flt">${fl.map(f => `<button type="button" data-f="${esc(f[0])}" class="${FILTER === f[0] ? 'on' : ''}">${esc(f[1])}</button>`).join('')}</div>
     <div style="display:flex;flex-direction:column;gap:8px">${L.length ? L.map(carCard).join('') : '<p class="empty">No cars here.</p>'}</div>`;
   $('q').addEventListener('input', e => { Q = e.target.value; const p = e.target.selectionStart; vCars(); $('q').focus(); $('q').setSelectionRange(p, p); });
@@ -185,57 +206,241 @@ function vCars(){
 function vIns(){
   head('Insurance desk', 'Surveys, approvals and money due from insurers');
   const open = JOBS.filter(j => j.Status === 'Open' && isIns(j));
+  const toInt = open.filter(j => { const S = j.stages || []; return S.indexOf(j.Stage) >= 0 && S.indexOf(j.Stage) < S.indexOf('Claim intimated'); });
+  const apptd = open.filter(j => { const S = j.stages || []; return S.indexOf(j.Stage) >= S.indexOf('Claim intimated') && S.indexOf(j.Stage) < S.indexOf('Surveyor appointed'); });
   const at = st => open.filter(j => st.includes(j.Stage));
-  const grp = [['Claim to be intimated', at(['Arrived', 'Customer documentation', 'Estimate created'])], ['Surveyor to be appointed', at(['Claim intimated'])], ['Survey awaited', at(['Surveyor appointed'])],
-    ['Approval awaited', at(['Survey done'])], ['Final survey awaited', at(['Cleaning', 'Final survey'])], ['DO awaited (bill submitted)', at(['Bill submission'])]];
+  const grp = [['Claim to be intimated', toInt], ['Surveyor to be appointed', apptd], ['Survey awaited', at(['Surveyor appointed'])],
+    ['Approval awaited', at(['Survey done'])], ['Final survey awaited', at(['Cleaning', 'Final survey'])], ['DO awaited (bill submitted)', at(['Bill submission']).filter(isCashless)]];
   const due = JOBS.filter(j => j.insDue > 0), byIns = {};
   due.forEach(j => { const k = j.Insurer || 'Insurer not entered'; (byIns[k] = byIns[k] || []).push(j); });
   $('view').innerHTML = grp.map(g => `<div class="card"><h2>${esc(g[0])} <small>${g[1].length}</small></h2>${g[1].length ? g[1].map(carCard).join('') : '<p class="empty">None.</p>'}</div>`).join('') +
    `<div class="card"><h2>Money due from insurers <small>${rs(due.reduce((a, j) => a + j.insDue, 0))}</small></h2>${Object.keys(byIns).length ? Object.keys(byIns).sort().map(k => `<p style="font-weight:800;margin:8px 0 4px">${esc(k)} · ${rs(byIns[k].reduce((a, j) => a + j.insDue, 0))}</p>` +
-     byIns[k].map(j => `<button class="row" type="button" data-open="${esc(j.ID)}"><span class="l">${esc(j.RegNo)} · ${esc(j.Customer || '')}<br><small style="color:var(--mut)">Bill ${esc(j.BillNo || '-')} · claim ${esc(j.ClaimNo || '-')}</small></span><span class="chip ${j.insDays > 30 ? 'bad' : j.insDays > 15 ? 'warn' : ''}">${j.insDays} days</span><span class="r">${rs(j.insDue)}</span></button>`).join('')).join('') : '<p class="empty">Nothing due.</p>'}
+     byIns[k].map(j => `<button class="row" type="button" data-open="${esc(j.ID)}"><span class="l">${esc(nameOf(j))} · ${esc(isOff(j) ? j.PayType : j.Customer || '')}<br><small style="color:var(--mut)">Bill ${esc(j.BillNo || '-')} · claim ${esc(j.ClaimNo || '-')}</small></span><span class="chip ${j.insDays > 30 ? 'bad' : j.insDays > 15 ? 'warn' : ''}">${j.insDays} days</span><span class="r">${rs(j.insDue)}</span></button>`).join('')).join('') : '<p class="empty">Nothing due.</p>'}
      <p class="empty">When an insurer pays, open the car and enter the amount received, TDS and any short payment.</p></div>`;
 }
-/* ---------- New car ---------- */
+/* ---------- Reports (24 Dec 2026): Excel downloads for insurers, accounts and vehicle-wise ---------- */
+let REP = null;
+const XLSX_JS = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';
+const xlsxLoad = () => new Promise((res, rej) => { if (window.XLSX) return res(); const sc = document.createElement('script'); sc.src = XLSX_JS; sc.onload = res; sc.onerror = () => rej(new Error('Could not load the Excel maker. Please check the internet and try again.')); document.head.appendChild(sc); });
+const n0 = v => +String(v || '').replace(/[,₹\s]/g, '') || 0;
+const dmy = s => { const m = String(s || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? `${m[3]}-${MON[+m[2] - 1]}-${m[1]}` : ''; };
+const arrived = j => String(j.CreatedAt || '').slice(0, 10);
+const custDue = j => Math.max(0, n0(j.BillCustomer) - n0(j.Advance) - n0(j.CustPaid));
+const inRange = (d, a, b) => !!d && (!a || d >= a) && (!b || d <= b);
+const insShort = s => String(s || '').replace(/ General Insurance| Insurance| Assurance/, '');
+async function xlsxSave(name, title, head, rows, total){
+  await xlsxLoad();
+  const aoa = [[title], [], head, ...rows]; if (total) aoa.push(total);
+  const ws = XLSX.utils.aoa_to_sheet(aoa);
+  ws['!cols'] = head.map((h, i) => ({wch: Math.min(40, Math.max(h.length, ...rows.map(r => String(r[i] == null ? '' : r[i]).length)) + 2)}));
+  ws['!autofilter'] = {ref: XLSX.utils.encode_range({s: {r: 2, c: 0}, e: {r: 2 + rows.length, c: head.length - 1}})};
+  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Report'); XLSX.writeFile(wb, name + '.xlsx');
+}
+function vRep(){
+  head('Reports', 'Download as Excel to mail to insurers or give to accounts');
+  if (!REP) { $('view').innerHTML = '<div class="card"><p class="empty">Getting all bodyshop files…</p></div>'; run(async () => { const r = await jsonp('bsReport', {}); REP = r.jobs; if (VIEW === 'rep') vRep(); }); return; }
+  const ins = [...new Set(REP.filter(isIns).map(j => j.Insurer).filter(Boolean))].sort();
+  const t = new Date(Date.now() + 5.5 * 36e5).toISOString().slice(0, 10), m1 = t.slice(0, 8) + '01';
+  const typ = (id, d) => `<label class="f">Type<select class="in" id="${id}T"><option value="">All types</option>${Object.keys(KIND).map(k => `<option value="${k}" ${k === d ? 'selected' : ''}>${KIND[k]}</option>`).join('')}</select></label>`;
+  const dates = (id, a, b) => `<div class="grid2"><label class="f">From<input class="in" type="date" id="${id}A" value="${a}"></label><label class="f">To<input class="in" type="date" id="${id}B" value="${b}"></label></div>`;
+  $('view').innerHTML = `
+   <div class="card"><h2>Claims list for an insurer</h2>
+    <p class="empty" style="margin-top:0">For mailing to the insurance company: every claim with claim no., surveyor, RO no., CTDMS invoice, DO and amount due.</p>
+    ${typ('r1', 'cust')}<label class="f">Insurance company<select class="in" id="r1Ins"><option value="">All insurers</option>${ins.map(i => `<option>${esc(i)}</option>`).join('')}</select></label>
+    <label class="f">Which claims<select class="in" id="r1St"><option value="due">Payment pending from insurer</option><option value="open">Cars still in the workshop</option><option value="all">All claims</option></select></label>
+    <p id="r1N" class="empty" style="margin:6px 0"></p>
+    <button class="btn dark wide" type="button" id="r1Go">Download Excel</button></div>
+   <div class="card"><h2>Settlement report for accounts</h2>
+    <p class="empty" style="margin-top:0">Insurer payments received in the period, with TDS, short payment and UTR, plus the customer's share. For matching with the bank and Tally.</p>
+    ${typ('r2', '')}${dates('r2', m1, t)}
+    <label class="f">Insurance company<select class="in" id="r2Ins"><option value="">All insurers</option>${ins.map(i => `<option>${esc(i)}</option>`).join('')}</select></label>
+    <p id="r2N" class="empty" style="margin:6px 0"></p>
+    <button class="btn dark wide" type="button" id="r2Go">Download Excel</button></div>
+   <div class="card"><h2>Vehicle-wise report</h2>
+    <p class="empty" style="margin-top:0">One row per car with complete details and the date of every stage.</p>
+    ${typ('r3', '')}<label class="f">Cars<select class="in" id="r3St"><option value="pend">Pending (still open)</option><option value="done">Completed</option><option value="all">All</option></select></label>
+    ${dates('r3', '', '')}
+    <p class="empty" style="margin:-4px 0 6px;font-size:12px">Dates are the arrival date. Leave them empty for all dates.</p>
+    <p id="r3N" class="empty" style="margin:6px 0"></p>
+    <button class="btn dark wide" type="button" id="r3Go">Download Excel</button></div>`;
+  const v = id => $(id).value, tk = (id, j) => !v(id + 'T') || kindOf(j) === v(id + 'T');
+  const pick1 = () => REP.filter(j => tk('r1', j) && isIns(j) && j.Status !== 'Cancelled' && (!v('r1Ins') || j.Insurer === v('r1Ins')) && (v('r1St') === 'all' || (v('r1St') === 'due' ? j.insDue > 0 : j.Status === 'Open' && !j.DeliveredAt)));
+  const pick2 = () => REP.filter(j => tk('r2', j) && isIns(j) && (n0(j.InsRecd) || n0(j.InsTDS) || n0(j.InsShort)) && inRange(String(j.InsRecdAt || '').slice(0, 10), v('r2A'), v('r2B')) && (!v('r2Ins') || j.Insurer === v('r2Ins')));
+  const pick3 = () => REP.filter(j => tk('r3', j) && j.Status !== 'Cancelled' && (v('r3St') === 'all' || (v('r3St') === 'pend' ? j.Status === 'Open' : j.Status === 'Closed')) && (!v('r3A') && !v('r3B') || inRange(arrived(j), v('r3A'), v('r3B'))));
+  const count = () => {
+    const a = pick1(), b = pick2(), c = pick3();
+    $('r1N').textContent = a.length ? `${a.length} claim${a.length > 1 ? 's' : ''}` + (a.some(j => j.insDue) ? ` · due ${rs(a.reduce((x, j) => x + j.insDue, 0))}` : '') : 'No claims for this choice.';
+    $('r2N').textContent = b.length ? `${b.length} payment${b.length > 1 ? 's' : ''} · received ${rs(b.reduce((x, j) => x + n0(j.InsRecd), 0))} · TDS ${rs(b.reduce((x, j) => x + n0(j.InsTDS), 0))} · short ${rs(b.reduce((x, j) => x + n0(j.InsShort), 0))}` : 'No insurer payments in this period.';
+    $('r3N').textContent = c.length ? `${c.length} car${c.length > 1 ? 's' : ''}` : 'No cars for this choice.';
+  };
+  $('view').querySelectorAll('select,input').forEach(x => x.addEventListener('change', count)); count();
+  const day = dmy(t);
+  $('r1Go').onclick = () => { const L = pick1(); if (!L.length) return toast('No claims for this choice.');
+    const H = ['Sr', 'Registration no.', 'Chassis no.', 'Type', 'Model', 'Customer', 'Policy no.', 'Claim no.', 'Claim intimated', 'Surveyor', 'Surveyor mobile', 'Surveyor email', 'Survey date', 'RO no. (CTDMS)', 'Arrived', 'Stage now', 'Estimate', 'Approved', 'CTDMS invoice no.', 'CTDMS invoice date', 'Bill: insurer part', 'DO no.', 'DO date', 'DO amount', 'Delivered', 'Received', 'TDS', 'Short', 'Due from insurer', 'Days since delivery'];
+    const R = L.map((j, i) => [i + 1, j.RegNo, j.Chassis, j.PayType, j.Model, j.Customer, j.PolicyNo, j.ClaimNo, dmy(j.ClaimAt), j.Surveyor, j.SurveyorMob, j.SurveyorEmail, dmy(j.SurveyAt), j.DmsJobNo, dmy(arrived(j)), j.Stage, n0(j.Estimate), n0(j.Approved), j.BillNo, dmy(j.BillDate), n0(j.BillInsurer), j.DoNo, dmy(j.DoDate), n0(j.DoAmount), dmy(j.DeliveredAt), n0(j.InsRecd), n0(j.InsTDS), n0(j.InsShort), j.insDue || 0, j.insDue ? j.insDays : '']);
+    const sum = k => R.reduce((x, r) => x + (+r[k] || 0), 0);
+    const tot = H.map((h, k) => k === 1 ? 'Total' : [16, 17, 20, 23, 25, 26, 27, 28].includes(k) ? sum(k) : '');
+    const who = v('r1Ins') || 'All insurers';
+    run(() => xlsxSave(`Bodyshop claims - ${insShort(who)} - ${day}`, `Planet Toyota, Narnaul (Sanghi Autoplex Pvt. Ltd.) · Bodyshop claims · ${who} · ${$('r1St').selectedOptions[0].text} · as on ${day}`, H, R, tot));
+  };
+  $('r2Go').onclick = () => { const L = pick2(); if (!L.length) return toast('No insurer payments in this period.');
+    const H = ['Sr', 'Date received', 'Insurer', 'Claim no.', 'Registration no.', 'Chassis no.', 'Type', 'Customer', 'RO no. (CTDMS)', 'Bill no.', 'Bill date', 'Bill: insurer part', 'DO amount', 'Received', 'TDS', 'Short / disallowed', 'UTR / reference', 'Balance from insurer', 'Bill: customer part', 'Advance', 'Customer paid', 'Balance from customer'];
+    const R = L.sort((a, b) => String(a.InsRecdAt).localeCompare(String(b.InsRecdAt))).map((j, i) => [i + 1, dmy(j.InsRecdAt), j.Insurer, j.ClaimNo, j.RegNo, j.Chassis, j.PayType, j.Customer, j.DmsJobNo, j.BillNo, dmy(j.BillDate), n0(j.BillInsurer), n0(j.DoAmount), n0(j.InsRecd), n0(j.InsTDS), n0(j.InsShort), j.InsUTR, j.insDue || 0, n0(j.BillCustomer), n0(j.Advance), n0(j.CustPaid), custDue(j)]);
+    const sum = k => R.reduce((x, r) => x + (+r[k] || 0), 0);
+    const tot = H.map((h, k) => k === 1 ? 'Total' : k >= 11 && k !== 16 ? sum(k) : '');
+    run(() => xlsxSave(`Bodyshop settlement ${dmy(v('r2A'))} to ${dmy(v('r2B'))}`, `Planet Toyota, Narnaul (Sanghi Autoplex Pvt. Ltd.) · Bodyshop insurance settlement · ${v('r2Ins') || 'All insurers'} · received ${dmy(v('r2A')) || 'from start'} to ${dmy(v('r2B')) || day}`, H, R, tot));
+  };
+  $('r3Go').onclick = () => { const L = pick3(); if (!L.length) return toast('No cars for this choice.');
+    const ST = INIT.allStages;
+    const H = ['Sr', 'File no.', 'Status', 'Registration no.', 'Chassis no.', 'Model', 'Customer', 'Mobile', 'Payment type', 'Insurer', 'Policy no.', 'Claim no.', 'Surveyor', 'Surveyor mobile', 'Surveyor email', 'RO no. (CTDMS)', 'Advisor', 'Km', 'Damage', 'Stage now', 'Days in stage', 'Promised delivery',
+      'Estimate', 'Approved', 'Customer share', 'Advance', 'CTDMS invoice no.', 'CTDMS invoice date', 'Bill: insurer part', 'Bill: customer part', 'Customer paid', 'Balance from customer', 'DO no.', 'DO date', 'DO amount', 'Received from insurer', 'TDS', 'Short', 'Balance from insurer', 'UTR', ...ST.map(s => s + ' (date)')];
+    const R = L.map((j, i) => [i + 1, j.ID, j.Status === 'Open' ? 'Pending' : 'Completed', j.RegNo, j.Chassis, j.Model, j.Customer, j.Mobile, j.PayType, j.Insurer, j.PolicyNo, j.ClaimNo, j.Surveyor, j.SurveyorMob, j.SurveyorEmail, j.DmsJobNo, j.Advisor, j.Km, j.Damage, j.Stage, j.Status === 'Open' ? Math.floor((j.hoursInStage || 0) / 24) : '', dmy(j.Promised),
+      n0(j.Estimate), n0(j.Approved), n0(j.CustShare), n0(j.Advance), j.BillNo, dmy(j.BillDate), n0(j.BillInsurer), n0(j.BillCustomer), n0(j.CustPaid), custDue(j), j.DoNo, dmy(j.DoDate), n0(j.DoAmount), n0(j.InsRecd), n0(j.InsTDS), n0(j.InsShort), j.insDue || 0, j.InsUTR,
+      ...ST.map(s => j.stages && !j.stages.includes(s) ? 'n/a' : dmy((j.stageDates || {})[s]))]);
+    const what = $('r3St').selectedOptions[0].text.replace(/ \(.*/, '');
+    run(() => xlsxSave(`Bodyshop vehicle-wise - ${what} - ${day}`, `Planet Toyota, Narnaul (Sanghi Autoplex Pvt. Ltd.) · Bodyshop vehicle-wise report · ${what}${v('r3A') || v('r3B') ? ' · arrived ' + (dmy(v('r3A')) || 'from start') + ' to ' + (dmy(v('r3B')) || day) : ''} · as on ${day}`, H, R));
+  };
+}
+/* ---------- New file: customer / stock / transit car, just arrived / already here / payment awaited (25 Dec 2026) ---------- */
+const PAYOF = {stock: 'Stock vehicle claim', transit: 'Transit claim: TKM dispatch', tc: 'Transit claim: trade certificate'};
+const FL = {   // field: [label, input type]
+  RegNo: ['Registration no.'], Customer: ['Customer name'], Mobile: ['Customer mobile', 'numeric'], Chassis: ['Chassis no. (or last 6)'], Model: ['Model', 'model'], Colour: ['Colour'], Km: ['Odometer (km)', 'numeric'],
+  Transporter: ['Transporter'], LrNo: ['LR no.'], TruckNo: ['Truck no.'], TcNo: ['Trade certificate no.'], Driver: ['Driver name'], DriverDl: ['Driver DL no.'], Route: ['Journey (from – to)'], AccidentAt: ['Accident date', 'date'], AccidentPlace: ['Accident place'], Insurer: ['Insurer', 'ins'], PolicyNo: ['Policy no.'], ClaimNo: ['Claim no. (if known)'], ClaimAt: ['Claim intimated on', 'date'],
+  Surveyor: ['Surveyor name'], SurveyorMob: ['Surveyor mobile', 'numeric'], SurveyorEmail: ['Surveyor email', 'email'], SurveyAt: ['Survey date', 'date'], Items: ['Valuables / items in the car'], Promised: ['Promised delivery date (if given)', 'date'],
+  DmsJobNo: ['RO no. in CTDMS (optional)'], Estimate: ['Estimate (₹)', 'num'], Approved: ['Approved by insurer (₹)', 'num'], CustShare: ['Customer share (₹)', 'num'], Advance: ['Advance taken (₹)', 'num'],
+  BillNo: ['CTDMS invoice no.'], BillDate: ['CTDMS invoice date', 'date'], BillInsurer: ['Bill: insurer part (₹)', 'num'], BillCustomer: ['Bill: customer part (₹)', 'num'], CustPaid: ['Customer has paid (₹)', 'num'],
+  DoNo: ['DO no.'], DoDate: ['DO date', 'date'], DoAmount: ['DO amount (₹)', 'num'], InsRecd: ['Received so far (₹)', 'num'], InsTDS: ['TDS deducted (₹)', 'num'], InsShort: ['Short payment (₹)', 'num'], InsRecdAt: ['Received on', 'date'], InsUTR: ['UTR / reference'],
+  arrived: ['Arrived on', 'date'], stage: ['Stage the car is in now', 'stage'], since: ['In this stage since', 'date'], delivered: ['Delivered on', 'date']};
+const OPENK = ['arrived', 'stage', 'since', 'delivered'];
+const flowOf = pt => isStock({PayType: pt}) ? INIT.own.stock : isTC({PayType: pt}) ? INIT.own.tc : isTransit({PayType: pt}) ? INIT.own.transit : INIT.stages.filter(s => !INIT.skip[/non/i.test(pt) ? 'reimb' : /cashless/i.test(pt) ? 'cashless' : 'cash'].includes(s));
+const inStages = pt => { const S = flowOf(pt); return S.slice(0, S.indexOf(isOff({PayType: pt}) ? 'Back in stock' : 'Vehicle delivered')); };
+function nfFields(){   // which boxes this choice needs
+  const N = NEWF, k = N.kind, pt = k === 'cust' ? N.v.PayType : PAYOF[k], j = {PayType: pt}, off = isOff(j), ins = isIns(j), A = [], due = N.st === 'due', inn = N.st === 'in';
+  A.push(['', k === 'cust' ? ['RegNo', 'Customer', 'Mobile', 'Model'].concat(due ? [] : ['Km']) : ['Chassis', 'Model', 'Colour'].concat(k === 'transit' ? ['Transporter', 'LrNo', 'TruckNo'] : k === 'tc' ? ['TcNo', 'Driver', 'DriverDl', 'Route', 'AccidentAt', 'AccidentPlace'] : [])]);
+  if (!pt) return A;
+  if (ins) A.push([k === 'transit' ? 'Claim' : 'Insurance', ['Insurer', 'PolicyNo', 'ClaimNo'].concat(due ? ['ClaimAt', 'Surveyor', 'SurveyorEmail'] : [])]);
+  if (inn) {
+    const S = inStages(pt), at = S.indexOf(N.v.stage), ge = s => at >= 0 && S.indexOf(s) >= 0 && at >= S.indexOf(s), more = [];
+    A.push(['Where it is now', ['arrived', 'stage', 'since']]);
+    if (ge('Estimate created')) more.push('Estimate'); if (ge('Claim intimated')) more.push('ClaimAt'); if (ge('Surveyor appointed')) more.push('Surveyor', 'SurveyorMob', 'SurveyorEmail'); if (ge('Survey done')) more.push('SurveyAt');
+    if (ge('Estimate approved')) more.push('Approved'); if (!off && ge('Customer approval')) more.push(...(ins ? ['CustShare', 'Advance'] : ['Advance']));
+    if (ge('Bill submission') || ge('Bill generated')) more.push('BillNo', 'BillDate', ...(ins ? ['BillInsurer'] : []), ...(off ? [] : ['BillCustomer'])); if (ge('DO received')) more.push('DoNo', 'DoDate', 'DoAmount'); if (ge('Customer payment received')) more.push('CustPaid');
+    if (more.length) A.push(['Details done till now (fill what you have)', more]);
+  }
+  if (due) { A.push(['Dates', ['arrived', 'delivered']]);
+    A.push([off ? 'Claim bill and money' : 'Bill and money', ['BillNo', 'BillDate', ...(ins ? ['BillInsurer'] : []), ...(off ? [] : ['BillCustomer', 'Advance', 'CustPaid']), ...(isCashless(j) ? ['DoNo', 'DoDate', 'DoAmount'] : []), ...(insPays(j) ? ['InsRecd', 'InsRecdAt', 'InsUTR', 'InsTDS', 'InsShort'] : [])]]); }
+  const rest = [...(off || due || inn ? [] : ['Items']), ...(due ? [] : ['Promised']), ...(off ? [] : ['DmsJobNo'])]; if (rest.length) A.push(['Other', rest]);
+  return A;
+}
+const nfLabel = k => { const j = {PayType: NEWF.kind === 'cust' ? NEWF.v.PayType || '' : PAYOF[NEWF.kind]}; if (k === 'Insurer' && isTransit(j)) return 'Claim on'; if (k === 'Promised' && isOff(j)) return 'To be ready by'; if (k === 'delivered' && isOff(j)) return 'Back in stock on'; if (k === 'arrived' && NEWF.st === 'due') return 'Arrived on (if known)'; return lbl(j, FL[k][0]); };
 function vNew(){
-  head('New car in bodyshop', 'About 2 minutes at the gate');
-  const o = INIT.payTypes;
-  $('view').innerHTML = `<div class="card" style="display:flex;flex-direction:column;gap:12px">
-    <label class="f">Registration no.<input class="in" id="nReg" autocomplete="off" placeholder="HR 34 AB 1234" style="text-transform:uppercase"></label><div id="nFound"></div>
-    <div class="grid2"><label class="f">Customer name<input class="in" id="nCust" autocomplete="off"></label><label class="f">Customer mobile<input class="in" id="nMob" inputmode="numeric" maxlength="10" autocomplete="off"></label>
-    <label class="f">Model<input class="in" id="nModel" list="models" autocomplete="off"></label><label class="f">Odometer (km)<input class="in" id="nKm" inputmode="numeric" autocomplete="off"></label></div>
+  if (!NEWF.kind) NEWF = {kind: 'cust', st: 'new', v: {}};
+  const N = NEWF, opt = (attr, list, cur) => `<div class="opts" style="grid-template-columns:repeat(${list.length},minmax(0,1fr))">${list.map(x => `<button type="button" data-${attr}="${esc(x[0])}" class="${x[0] === cur ? 'on' : ''}">${esc(x[1])}</button>`).join('')}</div>`;
+  const cap = t => t ? `<div style="font-size:14px;font-weight:800;margin-top:4px">${esc(t)}</div>` : '';
+  head(N.st === 'new' ? 'New file' : 'Car already with us', N.st === 'due' ? 'Delivered, payment still awaited. Closed files are not needed.' : N.st === 'in' ? 'Enter it at the stage it has reached' : N.kind === 'cust' ? 'About 2 minutes at the gate' : 'Offline claim: kept only here, not in CTDMS');
+  const box = k => { const [, t] = FL[k], v = esc(N.v[k] || ''), pt = N.kind === 'cust' ? N.v.PayType : PAYOF[N.kind];
+    return `<label class="f${['Insurer', 'stage', 'SurveyorEmail', 'Chassis', 'Items', ...(NEWF.kind === 'cust' ? [] : ['Model'])].includes(k) ? ' wd' : ''}">${esc(nfLabel(k))}${t === 'ins' ? `<select class="in" data-n="${k}"><option value="">Choose</option>${insList({PayType: pt}).map(i => `<option ${i === N.v[k] ? 'selected' : ''}>${esc(i)}</option>`).join('')}</select>` :
+      t === 'stage' ? `<select class="in" data-n="${k}"><option value="">Choose</option>${inStages(pt).map(i => `<option ${i === N.v[k] ? 'selected' : ''}>${esc(i)}</option>`).join('')}</select>` :
+      `<input class="in" data-n="${k}" value="${v}" autocomplete="off" ${t === 'date' ? `type="date"${['arrived', 'since', 'delivered'].includes(k) ? ` max="${todayIst()}"` : ''}` : t === 'num' ? 'inputmode="decimal"' : t === 'numeric' ? 'inputmode="numeric"' : t === 'email' ? 'type="email"' : t === 'model' ? 'list="models"' : ''}${k === 'RegNo' || k === 'Chassis' ? ' style="text-transform:uppercase"' : ''}>`}</label>`; };
+  $('view').innerHTML = `<div class="card nf" style="display:flex;flex-direction:column;gap:12px">
+    ${opt('kind', [['cust', 'Customer car'], ['stock', 'Stock vehicle'], ['transit', 'Transit vehicle']], N.kind === 'tc' ? 'transit' : N.kind)}
+    ${N.kind === 'transit' || N.kind === 'tc' ? `<div><div style="font-size:12px;font-weight:700;color:var(--mut);margin-bottom:4px">How was it coming to us?</div>${opt('kind', [['transit', 'Sent by TKM on a truck'], ['tc', 'Driven by us on trade certificate']], N.kind)}</div>` : ''}
+    ${opt('st', [['new', 'Just arrived'], ['in', 'Already in workshop'], ['due', N.kind === 'cust' ? 'Delivered, payment awaited' : 'Back in stock, payment awaited']], N.st)}
+    ${N.kind !== 'cust' ? '<span class="chip blue" style="align-self:flex-start">Offline · not in CTDMS</span>' : ''}
+    ${N.st !== 'new' ? '<button class="btn wide" type="button" id="xlBtn">Many cars? Enter them from Excel</button>' : ''}
+    ${nfFields().map((g, i) => cap(g[0]) + `<div class="grid2">${g[1].map(box).join('')}</div>` + (i ? '' : '<div id="nFound"></div>' + (N.kind === 'cust' ? `<div class="f" style="font-size:12px;font-weight:700;color:var(--mut)">Payment type</div><div class="opts">${INIT.payTypes.map(x => `<button type="button" data-p="${esc(x)}" class="${x === N.v.PayType ? 'on' : ''}">${esc(x)}</button>`).join('')}</div>` : ''))).join('')}
     <datalist id="models">${['Glanza','Taisor','Urban Cruiser Hyryder','Rumion','Innova Crysta','Innova Hycross','Fortuner','Legender','Hilux','Camry','Vellfire','Land Cruiser'].map(m => `<option value="${m}">`).join('')}</datalist>
-    <div class="f" style="font-size:12px;font-weight:700;color:var(--mut)">Payment type</div><div class="opts" id="nPay">${o.map(x => `<button type="button" data-p="${esc(x)}">${esc(x)}</button>`).join('')}</div>
-    <div id="nInsBox" class="grid2 hide"><label class="f">Insurer<select class="in" id="nIns"><option value="">Choose</option>${INIT.insurers.map(i => `<option>${esc(i)}</option>`).join('')}</select></label>
-      <label class="f">Policy no.<input class="in" id="nPol" autocomplete="off"></label><label class="f">Claim no. (if known)<input class="in" id="nClaim" autocomplete="off"></label></div>
-    <label class="f">Damage, in short<textarea class="in" id="nDmg" placeholder="Front bumper, right headlamp, bonnet dent"></textarea></label>
-    <div class="grid2"><label class="f">Valuables / items in the car<input class="in" id="nItems" placeholder="Stepney, tool kit, music system" autocomplete="off"></label>
-    <label class="f">Promised delivery date (if given)<input class="in" id="nProm" type="date"></label><label class="f">DMS job card no. (optional)<input class="in" id="nDms" autocomplete="off"></label></div>
-    <button class="btn pri wide" type="button" id="nSave">Open the bodyshop file</button>
-    <p class="empty">Next screen: take the arrival photos (4 sides, damage, odometer).</p></div>`;
-  NEWF = {};
-  $('nPay').addEventListener('click', e => { const b = e.target.closest('[data-p]'); if (!b) return; NEWF.PayType = b.dataset.p; $('nPay').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); $('nInsBox').classList.toggle('hide', !/claim/i.test(NEWF.PayType)); });
-  let lt; $('nReg').addEventListener('input', () => { clearTimeout(lt); lt = setTimeout(lookup, 600); });
-  $('nSave').addEventListener('click', saveNew);
+    <label class="f">Damage, in short<textarea class="in" data-n="Damage" placeholder="Front bumper, right headlamp, bonnet dent">${esc(N.v.Damage || '')}</textarea></label>
+    <button class="btn pri wide" type="button" id="nSave">${N.st === 'new' ? 'Open the bodyshop file' : 'Save this car'}</button>
+    <p class="empty">${N.st === 'new' ? (N.kind === 'transit' ? 'Next screen: photos of the damage on the truck and the LR copy with the remark.' : N.kind === 'tc' ? 'Next screen: photos of the damage, the trade certificate, the driver\'s DL and his written statement.' : 'Next screen: take the arrival photos (4 sides, damage, odometer).') : 'You can add photos and any missing detail later from the car.'}</p></div>`;
+  $('nSave').onclick = saveNew; if ($('xlBtn')) $('xlBtn').onclick = vXl;
+}
+let lt;
+$('view').addEventListener('input', e => { const k = e.target.dataset.n; if (!k || VIEW !== 'new') return; NEWF.v[k] = e.target.value;
+  if (k === 'RegNo' || k === 'Chassis') { clearTimeout(lt); lt = setTimeout(k === 'RegNo' ? lookup : lookCh, 600); } });
+$('view').addEventListener('change', e => { if (VIEW === 'new' && e.target.dataset.n === 'stage') vNew(); });
+$('view').addEventListener('click', e => { if (VIEW !== 'new') return;
+  const b = e.target.closest('[data-kind],[data-st],[data-p],[data-ch]'); if (!b) return; const d = b.dataset;
+  if (d.kind) { NEWF.kind = d.kind; delete NEWF.v.stage; delete NEWF.v.Insurer; } else if (d.st) NEWF.st = d.st; else if (d.p) { NEWF.v.PayType = d.p; delete NEWF.v.stage; }
+  else { const c = NEWF.cars[+d.ch]; Object.assign(NEWF.v, {Chassis: c.Chassis, Model: c.Model, Colour: c.Colour}); }
+  vNew(); if (d.ch && NEWF.cars[+d.ch].held) $('nFound').innerHTML = heldNote(NEWF.cars[+d.ch]); });
+const heldNote = c => `<p class="found" style="color:var(--warn)">This car is picked for customer file ${esc(c.held)}. Kindly tell the sales team about the repair.</p>`;
+async function lookCh(){
+  const ch = NEWF.v.Chassis || ''; if (ch.replace(/[^A-Za-z0-9]/g, '').length < 5) { if ($('nFound')) $('nFound').innerHTML = ''; return; }
+  const r = await jsonp('bsLookup', {ch}).catch(() => null); if (!r || !$('nFound') || VIEW !== 'new' || NEWF.kind === 'cust') return; NEWF.cars = r.cars || [];
+  const same = NEWF.cars.find(c => c.Chassis === ch.toUpperCase().replace(/[^A-Z0-9]/g, ''));
+  $('nFound').innerHTML = same ? (same.held ? heldNote(same) : '<p class="found">Found in our stock.</p>') : NEWF.cars.length ? NEWF.cars.map((c, i) => `<button class="row" type="button" data-ch="${i}"><span class="l">${esc(c.Chassis)}<br><small style="color:var(--mut)">${esc(c.Model)} · ${esc(c.Colour)}</small></span><span class="chip ok">Use this</span></button>`).join('') : '<p class="empty">Not found in our stock list. Kindly enter the full chassis number and model.</p>';
 }
 async function lookup(){
-  const reg = $('nReg') && $('nReg').value; if (!reg || reg.replace(/[^A-Za-z0-9]/g, '').length < 6) { $('nFound').innerHTML = ''; return; }
-  const r = await jsonp('bsLookup', {reg}).catch(() => null); if (!r || !$('nFound')) return;
+  const reg = NEWF.v.RegNo || ''; if (reg.replace(/[^A-Za-z0-9]/g, '').length < 6) { if ($('nFound')) $('nFound').innerHTML = ''; return; }
+  const r = await jsonp('bsLookup', {reg}).catch(() => null); if (!r || !$('nFound') || VIEW !== 'new') return;
   if (r.openJob) { $('nFound').innerHTML = `<p class="found" style="color:var(--bad)">This car already has an open file: <button class="btn" type="button" data-open="${esc(r.openJob)}">${esc(r.openJob)}</button></p>`; return; }
   const f = r.found; if (!f) { $('nFound').innerHTML = '<p class="empty">Not found in our records. Kindly fill in the details.</p>'; return; }
+  const set = (k, v) => { if (v && !NEWF.v[k]) { NEWF.v[k] = v; const i = document.querySelector(`[data-n="${k}"]`); if (i) i.value = v; } };
+  set('Customer', f.Customer); set('Mobile', f.Mobile); set('Model', f.Model); set('PolicyNo', f.PolicyNo);
+  if (f.Insurer) set('Insurer', INIT.insurers.find(i => i.toLowerCase().split(' ')[0] === String(f.Insurer).toLowerCase().split(' ')[0]));
   $('nFound').innerHTML = `<p class="found">Our customer: ${esc(f.Customer)} · ${esc(f.Model || '')}${f.Insurer ? ' · insured with ' + esc(f.Insurer) : ''}${f.ODEnd ? ' till ' + fd(f.ODEnd) : ''}</p>`;
-  const set = (id, v) => { if (v && !$(id).value) $(id).value = v; };
-  set('nCust', f.Customer); set('nMob', f.Mobile); set('nModel', f.Model); set('nPol', f.PolicyNo);
-  if (f.Insurer) { const opt = INIT.insurers.find(i => i.toLowerCase().split(' ')[0] === String(f.Insurer).toLowerCase().split(' ')[0]); if (opt) $('nIns').value = opt; }
 }
 function saveNew(){
-  const f = {RegNo: $('nReg').value, Customer: $('nCust').value, Mobile: $('nMob').value, Model: $('nModel').value, Km: $('nKm').value, PayType: NEWF.PayType || '',
-    Insurer: $('nIns').value, PolicyNo: $('nPol').value, ClaimNo: $('nClaim').value, Damage: $('nDmg').value, Items: $('nItems').value, Promised: $('nProm').value, DmsJobNo: $('nDms').value};
+  const N = NEWF, use = new Set(nfFields().flatMap(g => g[1]).concat('Damage')), f = {PayType: N.kind === 'cust' ? N.v.PayType || '' : PAYOF[N.kind]}, o = {};
+  use.forEach(k => { if (N.v[k]) (OPENK.includes(k) ? o : f)[k] = N.v[k]; });
   if (!f.PayType) return toast('Kindly choose the payment type.');
-  if (/claim/i.test(f.PayType) && !f.Insurer) return toast('Kindly choose the insurer.');
-  run(async () => { const r = await jsonp('bsSave', {f}); upsert(r.job); toast('File ' + r.job.ID + ' opened. Kindly take the arrival photos.'); openJob(r.job.ID, true); });
+  if (isIns(f) && !f.Insurer) return toast(isTransit(f) ? 'Kindly choose who the claim is on.' : 'Kindly choose the insurer.');
+  const open = N.st === 'new' ? null : N.st === 'due' ? Object.assign({due: 1}, o) : o;
+  run(async () => { const r = await jsonp('bsSave', {f, open}); upsert(r.job); NEWF = {kind: N.kind, st: N.st, v: {}};
+    if (open) { vNew(); window.scrollTo(0, 0); toast(r.job.ID + ' saved. You can enter the next car.', 4000); }
+    else { toast('File ' + r.job.ID + ' opened. Kindly take the arrival photos.'); openJob(r.job.ID, true); } });
+}
+/* ---------- many cars from Excel ---------- */
+const XC = ['Registration no.|RegNo', 'Chassis no.|Chassis', 'Model|Model', 'Customer|Customer', 'Mobile|Mobile', 'Insurer / claim on|Insurer', 'Policy no.|PolicyNo', 'Claim no.|ClaimNo', 'Claim intimated on|ClaimAt|d', 'Surveyor|Surveyor', 'Surveyor mobile|SurveyorMob', 'Surveyor email|SurveyorEmail', 'RO no. (CTDMS)|DmsJobNo', 'Damage|Damage', 'Transporter|Transporter', 'LR no.|LrNo', 'Trade certificate no.|TcNo', 'Driver|Driver', 'Accident date|AccidentAt|d', 'Accident place|AccidentPlace',
+  'Arrived on|arrived|d'], XM = ['Estimate|Estimate|n', 'Approved|Approved|n', 'Customer share|CustShare|n', 'Advance|Advance|n', 'Bill no.|BillNo', 'Bill date|BillDate|d', 'Bill: insurer part|BillInsurer|n', 'Bill: customer part|BillCustomer|n', 'Customer paid|CustPaid|n', 'DO no.|DoNo', 'DO date|DoDate|d', 'DO amount|DoAmount|n'];
+const XS = {'In workshop': {st: 'in', c: XC.concat(['Current stage|stage', 'In this stage since|since|d', 'Ready by|Promised|d'], XM)}, 'Payment awaited': {st: 'due', c: XC.concat(['Delivered / back in stock on|delivered|d'], XM, ['Received from insurer|InsRecd|n', 'Received on|InsRecdAt|d', 'UTR|InsUTR', 'TDS|InsTDS|n', 'Short|InsShort|n'])}};
+const XTYPES = () => INIT.payTypes.concat(PAYOF.stock, PAYOF.transit, PAYOF.tc);
+let XR = [];
+async function xlTemplate(){
+  await xlsxLoad(); const wb = XLSX.utils.book_new(), t = todayIst();
+  const ex = {'In workshop': {Type: 'Cashless claim', RegNo: 'HR 34 X 0000', Model: 'Innova Crysta', Customer: 'EXAMPLE: delete this row', Mobile: '9800000000', Insurer: 'ICICI Lombard General Insurance', arrived: '12-12-2026', stage: 'Painting', since: '22-12-2026', Estimate: 58000, Approved: 49500}, 'Payment awaited': {Type: 'Cashless claim', RegNo: 'HR 34 X 0000', Model: 'Glanza', Customer: 'EXAMPLE: delete this row', Insurer: 'New India Assurance', arrived: '02-11-2026', delivered: '20-11-2026', BillNo: 'WIN000', BillInsurer: 41000, DoAmount: 40600, InsRecd: 0}};
+  Object.keys(XS).forEach(n => { const c = ['Type|Type'].concat(XS[n].c).map(x => x.split('|')); const ws = XLSX.utils.aoa_to_sheet([c.map(x => x[0]), c.map(x => ex[n][x[1]] ?? '')]); ws['!cols'] = c.map(x => ({wch: Math.max(14, x[0].length + 2)})); XLSX.utils.book_append_sheet(wb, ws, n); });
+  const L = [XTYPES(), INIT.claimOn.concat(INIT.insurers), inStages('Cashless claim'), inStages('Non cashless claim'), inStages('Customer pays (no claim)'), inStages(PAYOF.stock), inStages(PAYOF.transit), inStages(PAYOF.tc)], H = ['Type', 'Insurer / claim on', 'Stages: cashless', 'Stages: non cashless', 'Stages: customer pays', 'Stages: stock vehicle', 'Stages: transit, TKM dispatch', 'Stages: transit, trade certificate'];
+  const ws = XLSX.utils.aoa_to_sheet([H].concat(Array.from({length: Math.max(...L.map(l => l.length))}, (_, i) => L.map(l => l[i] || '')))); ws['!cols'] = H.map(() => ({wch: 34})); XLSX.utils.book_append_sheet(wb, ws, 'Choices');
+  XLSX.writeFile(wb, 'Bodyshop cars to enter.xlsx');
+}
+const xd = v => { if (v == null || v === '') return ''; if (typeof v === 'number') { const d = XLSX.SSF.parse_date_code(v); return d ? `${d.y}-${String(d.m).padStart(2, '0')}-${String(d.d).padStart(2, '0')}` : '?'; }
+  const s = String(v).trim(); let m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/); if (m) return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;
+  m = s.match(/^(\d{1,2})[-\/. ](\d{1,2}|[A-Za-z]{3,9})[-\/. ](\d{2,4})$/); if (!m) return '?'; const mo = /\d/.test(m[2]) ? +m[2] : MON.findIndex(x => x.toLowerCase() === m[2].slice(0, 3).toLowerCase()) + 1; return mo >= 1 && mo <= 12 && +m[1] <= 31 ? `${m[3].length === 2 ? '20' + m[3] : m[3]}-${String(mo).padStart(2, '0')}-${m[1].padStart(2, '0')}` : '?'; };
+const xm = (v, list) => { const k = x => String(x).toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]/g, ''), q = k(v); return !q ? '' : list.find(x => k(x) === q) || (l => l.length === 1 ? l[0] : '')(list.filter(x => k(x).startsWith(q) || q.startsWith(k(x)))) || ''; };
+function xlRow(o, st){   // one Excel row -> what is saved, or why it cannot be
+  const f = {}, op = st === 'due' ? {due: 1} : {}, bad = []; f.PayType = xm(o.Type, XTYPES()); if (!f.PayType) bad.push('Type "' + (o.Type || '') + '" not known');
+  XS[st === 'in' ? 'In workshop' : 'Payment awaited'].c.forEach(c => { const [h, k, t] = c.split('|'); let v = o[k]; if (v == null || String(v).trim() === '') return;
+    if (t === 'd') { v = xd(v); if (v === '?') { bad.push(h + ': date not clear'); return; } } else if (t === 'n') { v = n0(v); } else v = String(v).trim();
+    if (k === 'Insurer') { const m = xm(v, insList(f)); if (!m) { bad.push('Insurer "' + v + '" not in the list'); return; } v = m; }
+    if (k === 'stage' && f.PayType) { const m = xm(v, inStages(f.PayType)); if (!m) { bad.push('Stage "' + v + '" not known for this type'); return; } v = m; }
+    (OPENK.includes(k) ? op : f)[k] = v; });
+  if (f.PayType) { if (isOff(f) ? !f.Chassis : !f.RegNo) bad.push(isOff(f) ? 'Chassis no. missing' : 'Registration no. missing'); if (isIns(f) && !f.Insurer && !bad.some(b => /^Insurer/.test(b))) bad.push('Insurer missing'); }
+  if (st === 'in') { if (!op.arrived && !bad.some(b => /^Arrived/.test(b))) bad.push('Arrived on missing'); if (!op.stage && !bad.some(b => /^Stage/.test(b))) bad.push('Current stage missing'); } else if (!op.delivered && !bad.some(b => /^Delivered/.test(b))) bad.push('Delivered on missing');
+  return {f, op, st, bad, done: ''};
+}
+async function xlRead(file){
+  await xlsxLoad(); const wb = XLSX.read(await file.arrayBuffer(), {type: 'array'}); XR = [];
+  Object.keys(XS).forEach(n => { const ws = wb.Sheets[n]; if (!ws) return; const rows = XLSX.utils.sheet_to_json(ws, {header: 1, raw: true, defval: ''}), key = Object.fromEntries(['Type|Type'].concat(XS[n].c).map(x => { const p = x.split('|'); return [p[0].toLowerCase(), p[1]]; })), H = (rows[0] || []).map(h => key[String(h).trim().toLowerCase()]);
+    rows.slice(1).forEach(r => { const o = {}; H.forEach((k, i) => { if (k) o[k] = r[i]; }); if (!Object.values(o).some(x => String(x).trim()) || /^EXAMPLE/i.test(o.Customer || '')) return; XR.push(xlRow(o, XS[n].st)); }); });
+  if (!XR.length) throw new Error('No cars found in this file. Kindly fill the "In workshop" or "Payment awaited" sheet of the format.');
+  vXl();
+}
+function vXl(){
+  VIEW = 'new'; const ok = XR.filter(r => !r.bad.length && !r.done), bad = XR.filter(r => r.bad.length), dn = XR.filter(r => r.done);
+  head('Enter many cars from Excel', 'Cars in the workshop, and handed-over cars with payment awaited');
+  $('view').innerHTML = `<div class="card" style="display:flex;flex-direction:column;gap:10px"><p><b>1.</b> Download the format. It has one sheet for cars in the workshop, one for payment awaited, and one listing the choices.</p><button class="btn wide" type="button" id="xT">Download the Excel format</button>
+    <p><b>2.</b> Fill one row per car. Closed files are not needed.</p><p><b>3.</b> Upload it. You will see every car here before anything is saved.</p><label class="btn dark wide" style="text-align:center">Upload the filled file<input type="file" accept=".xlsx,.xls" class="hide" id="xF"></label></div>
+   ${XR.length ? `<div class="card"><h2>Cars in the file <small>${XR.length}</small></h2><p class="empty">${ok.length} ready${bad.length ? ' · ' + bad.length + ' need correction' : ''}${dn.length ? ' · ' + dn.length + ' saved' : ''}</p>
+     ${XR.map(r => `<div class="row"><span class="l">${esc(nameOf(r.f))} · ${esc(r.f.Customer || r.f.PayType || '')}<br><small style="color:var(--${r.bad.length ? 'bad' : 'mut'})">${esc(r.bad.length ? r.bad.join(' · ') : r.f.PayType + ' · ' + (r.st === 'in' ? r.op.stage : 'payment awaited since ' + fd(r.op.delivered)))}</small></span><span class="chip ${r.done ? 'ok' : r.bad.length ? 'bad' : ''}">${r.done ? esc(r.done) : r.bad.length ? 'Correct' : 'Ready'}</span></div>`).join('')}
+     ${ok.length ? `<button class="btn pri wide" type="button" id="xGo" style="margin-top:10px">Save ${ok.length} car${ok.length > 1 ? 's' : ''}</button>` : ''}${bad.length ? '<p class="empty">Kindly correct the marked rows in Excel and upload again. Cars already saved are not entered twice.</p>' : ''}</div>` : ''}
+   <button class="btn wide" type="button" id="xB">‹ Enter one car by hand</button>`;
+  $('xT').onclick = () => run(xlTemplate); $('xB').onclick = vNew; $('xF').onchange = e => { const f = e.target.files[0]; if (f) run(() => xlRead(f)); };
+  if ($('xGo')) $('xGo').onclick = () => run(async () => { $('xGo').disabled = true; for (const r of ok) { try { const x = await jsonp('bsSave', {f: r.f, open: r.op}); r.done = x.job.ID; upsert(x.job); } catch (e) { r.bad = [e.message]; } if (VIEW === 'new') vXl(); } toast('Finished. ' + XR.filter(r => r.done).length + ' saved.'); });
 }
 /* ---------- One car ---------- */
-function upsert(j){ const i = JOBS.findIndex(x => x.ID === j.ID); if (i >= 0) JOBS[i] = j; else JOBS.unshift(j); }
+function upsert(j){ REP = null; const i = JOBS.findIndex(x => x.ID === j.ID); if (i >= 0) JOBS[i] = j; else JOBS.unshift(j); }
 let FILE = null;
 async function openJob(id, photos){
   VIEW = 'job'; CUR = id; window.scrollTo(0, 0);
@@ -243,33 +448,34 @@ async function openJob(id, photos){
 }
 function vJob(){
   const j = FILE.job, S = j.stages, at = S.indexOf(j.Stage), next = S[at + 1], open = j.Status === 'Open';
-  head(j.RegNo, (j.Model || 'Toyota') + ' · ' + (j.Customer || '') + ' · ' + j.ID, true);
-  const when = {}; FILE.moves.forEach(m => { when[m.To] = m.At; });
+  head(nameOf(j), (j.Model || 'Toyota') + ' · ' + (isOff(j) ? j.PayType : j.Customer || '') + ' · ' + j.ID, true);
+  const when = {}; FILE.moves.forEach(m => { if (m.To) when[m.To] = m.At; });
   const custDue = (+j.BillCustomer || 0) - (+j.CustPaid || 0) - (+j.Advance || 0);
-  $('view').innerHTML = `${flags(j).length || j.Status !== 'Open' ? `<div class="chips">${j.Status !== 'Open' ? `<span class="chip ${j.Status === 'Closed' ? 'ok' : 'bad'}">${esc(j.Status)}${j.DeliveredAt ? ' ' + fd(j.DeliveredAt) : ''}</span>` : ''}${flags(j).map(f => `<span class="chip ${f[0]}">${esc(f[1])}</span>`).join('')}</div>` : ''}
+  $('view').innerHTML = `${flags(j).length || isOff(j) || j.Status !== 'Open' ? `<div class="chips">${isOff(j) ? '<span class="chip blue">Offline · not in CTDMS</span>' : ''}${j.Status !== 'Open' ? `<span class="chip ${j.Status === 'Closed' ? 'ok' : 'bad'}">${esc(j.Status)}${j.DeliveredAt ? ' ' + fd(j.DeliveredAt) : ''}</span>` : ''}${flags(j).map(f => `<span class="chip ${f[0]}">${esc(f[1])}</span>`).join('')}</div>` : ''}
    <div class="card"><h2>Progress <small>${open ? 'In ' + esc(j.Stage) + ' for ' + dur(j.hoursInStage) : ''}</small></h2><div class="steps">${S.map((s, i) => `<div class="st ${i < at || j.Status === 'Closed' ? 'done' : i === at && open ? 'now' : 'next'}"><i></i>${esc(s)}<small>${when[s] ? fd(when[s]) : ''}</small></div>`).join('')}</div>
     ${open && next ? `<button class="btn pri wide" type="button" id="mvNext" style="margin-top:10px">Move to: ${esc(next)}</button>` : ''}${open ? `<button class="btn wide" type="button" id="mvOther" style="margin-top:6px">Another stage…</button>` : ''}</div>
-   <div class="card"><h2>Customer and car <small><button class="btn" type="button" data-edit="car">Edit</button></small></h2><div class="kv">
-    <div>Customer<b>${esc(j.Customer || '-')}</b></div><div>Mobile<b>${j.Mobile ? `<a href="tel:${esc(j.Mobile)}">${esc(j.Mobile)}</a>` : '-'}</b></div><div>Model<b>${esc(j.Model || '-')}</b></div><div>Odometer<b>${esc(j.Km || '-')}</b></div>
-    <div>Promised delivery<b>${j.Promised ? fd(j.Promised) : 'Not given'}</b></div><div>DMS job card<b>${esc(j.DmsJobNo || '-')}</b></div><div>Advisor<b>${esc(j.Advisor || '-')}</b></div><div>Payment type<b>${esc(j.PayType || '-')}</b></div>
-    <div style="grid-column:1/-1">Damage<b>${esc(j.Damage || '-')}</b></div><div style="grid-column:1/-1">Items in car<b>${esc(j.Items || '-')}</b></div></div></div>
+   <div class="card"><h2>${isOff(j) ? 'Vehicle' : 'Customer and car'} <small><button class="btn" type="button" data-edit="car">Edit</button></small></h2><div class="kv">
+    ${isOff(j) ? `<div>Chassis<b>${esc(j.Chassis || '-')}</b></div><div>Model · colour<b>${esc([j.Model, j.Colour].filter(Boolean).join(' · ') || '-')}</b></div>${isTransit(j) ? `<div>Transporter<b>${esc(j.Transporter || '-')}</b></div><div>LR no. · truck no.<b>${esc([j.LrNo, j.TruckNo].filter(Boolean).join(' · ') || '-')}</b></div>` : ''}${isTC(j) ? `<div>Trade certificate no.<b>${esc(j.TcNo || '-')}</b></div><div>Driver · DL no.<b>${esc([j.Driver, j.DriverDl].filter(Boolean).join(' · ') || '-')}</b></div><div>Journey (from – to)<b>${esc(j.Route || '-')}</b></div><div>Accident date · place<b>${esc([fd(j.AccidentAt), j.AccidentPlace].filter(Boolean).join(' · ') || '-')}</b></div>` : ''}<div>To be ready by<b>${j.Promised ? fd(j.Promised) : 'Not given'}</b></div>` :
+    `<div>Customer<b>${esc(j.Customer || '-')}</b></div><div>Mobile<b>${j.Mobile ? `<a href="tel:${esc(j.Mobile)}">${esc(j.Mobile)}</a>` : '-'}</b></div><div>Model<b>${esc(j.Model || '-')}</b></div><div>Odometer<b>${esc(j.Km || '-')}</b></div>
+    <div>Promised delivery<b>${j.Promised ? fd(j.Promised) : 'Not given'}</b></div><div>RO no. (CTDMS)<b>${esc(j.DmsJobNo || '-')}</b></div>`}<div>Advisor<b>${esc(j.Advisor || '-')}</b></div><div>${isOff(j) ? 'Type' : 'Payment type'}<b>${esc(j.PayType || '-')}</b></div>
+    <div style="grid-column:1/-1">Damage<b>${esc(j.Damage || '-')}</b></div>${isOff(j) ? '' : `<div style="grid-column:1/-1">Items in car<b>${esc(j.Items || '-')}</b></div>`}</div></div>
    ${isIns(j) ? `<div class="card"><h2>Insurance <small><button class="btn" type="button" data-edit="ins">Edit</button></small></h2><div class="kv">
-    <div>Insurer<b>${esc(j.Insurer || '-')}</b></div><div>Policy no.<b>${esc(j.PolicyNo || '-')}</b></div><div>Claim no.<b>${esc(j.ClaimNo || '-')}</b></div><div>Survey date<b>${j.SurveyAt ? fd(j.SurveyAt) : '-'}</b></div>
+    <div>${isTransit(j) ? 'Claim on' : 'Insurer'}<b>${esc(j.Insurer || '-')}</b></div><div>Policy no.<b>${esc(j.PolicyNo || '-')}</b></div><div>Claim no.<b>${esc(j.ClaimNo || '-')}</b></div><div>Survey date<b>${j.SurveyAt ? fd(j.SurveyAt) : '-'}</b></div>
     <div>Surveyor<b>${esc(j.Surveyor || '-')}</b></div><div>Surveyor mobile<b>${j.SurveyorMob ? `<a href="tel:${esc(j.SurveyorMob)}">${esc(j.SurveyorMob)}</a>` : '-'}</b></div>
     <div style="grid-column:1/-1">Surveyor email<b>${j.SurveyorEmail ? `<a href="mailto:${esc(j.SurveyorEmail)}">${esc(j.SurveyorEmail)}</a>` : '-'}</b></div>
     <div>Claim intimated<b>${j.ClaimAt ? fd(j.ClaimAt) : '-'}</b></div>${isCashless(j) ? `<div>DO no. · date<b>${esc(j.DoNo || '-')}${j.DoDate ? ' · ' + fd(j.DoDate) : ''}</b></div><div>DO amount<b>${+j.DoAmount ? rs(j.DoAmount) : '-'}</b></div>` : ''}</div></div>` : ''}
    <div class="card"><h2>Money <small><button class="btn" type="button" data-edit="money">Edit</button></small></h2>
-    ${[['Estimate', j.Estimate], isIns(j) && ['Approved by insurer', j.Approved], isIns(j) && ['Customer share (depreciation, excess)', j.CustShare], ['Advance taken', j.Advance],
-       ['Bill no.', j.BillNo ? j.BillNo + (j.BillDate ? ' · ' + fd(j.BillDate) : '') : ''], isIns(j) && ['Bill: insurer part', j.BillInsurer], ['Bill: customer part', j.BillCustomer], ['Customer paid at delivery', j.CustPaid]]
-       .filter(Boolean).map(x => `<div class="money"><span style="color:var(--mut)">${esc(x[0])}</span><b>${x[0] === 'Bill no.' ? esc(x[1] || '-') : x[1] ? rs(x[1]) : '-'}</b></div>`).join('')}
+    ${[['Estimate', j.Estimate], isIns(j) && ['Approved by insurer', j.Approved], isIns(j) && !isOff(j) && ['Customer share (depreciation, excess)', j.CustShare], !isOff(j) && ['Advance taken', j.Advance],
+       ['CTDMS invoice no.', j.BillNo ? j.BillNo + (j.BillDate ? ' · ' + fd(j.BillDate) : '') : ''], isIns(j) && ['Bill: insurer part', j.BillInsurer], !isOff(j) && ['Bill: customer part', j.BillCustomer], !isOff(j) && ['Customer paid at delivery', j.CustPaid]]
+       .filter(Boolean).map(x => `<div class="money"><span style="color:var(--mut)">${esc(lbl(j, x[0]))}</span><b>${x[0] === 'CTDMS invoice no.' ? esc(x[1] || '-') : x[1] ? rs(x[1]) : '-'}</b></div>`).join('')}
     ${custDue > 0.5 ? `<div class="money"><span style="color:var(--bad);font-weight:800">Customer still to pay</span><b style="color:var(--bad)">${rs(custDue)}</b></div>` : ''}
-    ${isCashless(j) && j.DeliveredAt && (+j.BillInsurer || +j.DoAmount) ? `<div class="money"><span style="color:var(--mut)">Insurer paid · TDS · short</span><b>${rs(j.InsRecd)} · ${rs(j.InsTDS)} · ${rs(j.InsShort)}</b></div><div class="money"><span style="font-weight:800">${j.insDue > 0 ? 'Due from insurer' : 'Insurer settled'}</span><b style="color:${j.insDue > 0 ? 'var(--warn)' : 'var(--ok)'}">${rs(j.insDue)}</b></div>
-       <button class="btn wide" type="button" data-edit="recd" style="margin-top:8px">Insurance payment received</button>` : ''}</div>
+    ${insPays(j) && j.DeliveredAt && (+j.BillInsurer || +j.DoAmount) ? `<div class="money"><span style="color:var(--mut)">Insurer paid · TDS · short</span><b>${rs(j.InsRecd)} · ${rs(j.InsTDS)} · ${rs(j.InsShort)}</b></div><div class="money"><span style="font-weight:800">${j.insDue > 0 ? 'Due from insurer' : 'Insurer settled'}</span><b style="color:${j.insDue > 0 ? 'var(--warn)' : 'var(--ok)'}">${rs(j.insDue)}</b></div>
+       <button class="btn wide" type="button" data-edit="recd" style="margin-top:8px">${lbl(j, 'Insurance payment received')}</button>` : ''}</div>
    <div class="card" id="phCard"><h2>Photos <small>${FILE.photos.length}</small></h2><div class="ph">
     ${FILE.photos.map(p => `<a href="${esc(p.Url)}" target="_blank" rel="noopener" style="${p.Thumb ? `background-image:url('${esc(p.Thumb)}')` : ''}"><span>${esc(p.Label)}</span></a>`).join('')}
-    ${['Front', 'Rear', 'Left', 'Right', 'Damage', 'Odometer', 'Survey', 'Work', 'Finished'].map(l => `<label>+ ${l}<input type="file" accept="image/*" capture="environment" class="hide" data-ph="${l}" multiple></label>`).join('')}</div>
+    ${['Front', 'Rear', 'Left', 'Right', 'Damage', 'Odometer', ...(isTransit(j) ? ['LR copy'] : isTC(j) ? ['Trade certificate', 'Driver DL', 'Driver statement'] : []), 'Survey', 'Work', 'Finished'].map(l => `<label>+ ${l}<input type="file" accept="image/*" capture="environment" class="hide" data-ph="${l}" multiple></label>`).join('')}</div>
     <p class="empty">Arrival photos protect us in any dispute and are needed by insurers.</p></div>
-   <div class="card"><h2>History</h2><div class="tl">${FILE.moves.slice().reverse().map(m => `<div><b>${esc(m.To)}</b> · ${fd(m.At)} ${esc(String(m.At).slice(11, 16))} · ${esc(m.By)}${m.Note ? ' · ' + esc(m.Note) : ''}</div>`).join('')}</div>
+   <div class="card"><h2>History</h2><div class="tl">${FILE.moves.slice().reverse().map(m => `<div><b>${esc(m.To || 'Amount changed')}</b> · ${fd(m.At)} ${esc(String(m.At).slice(11, 16))} · ${esc(m.By)}${m.Note ? ' · ' + esc(m.Note) : ''}</div>`).join('')}</div>
     ${open && INIT.role !== 'ADVISOR' ? `<button class="btn wide" type="button" id="cancelJob" style="margin-top:10px;color:var(--bad)">Cancel this file…</button>` : ''}</div>`;
   if ($('mvNext')) $('mvNext').onclick = () => move(next);
   if ($('mvOther')) $('mvOther').onclick = () => pickStage();
@@ -279,10 +485,17 @@ function move(to, note){
   const j = FILE.job;
   if (to === 'Estimate approved' && !(+j.Approved)) return editBox('money', 'Kindly enter the amount approved by the insurer, then move the car.');
   const S = j.stages, past = st => S.indexOf(to) >= S.indexOf(st) && S.indexOf(st) >= 0;
-  if ((past('Bill submission') || past('Bill generated')) && !j.BillNo) return editBox('money', 'Kindly enter the bill number and amounts first.');
+  if (isOff(j) && past('Bill submission') && (!j.BillNo || !(+j.BillInsurer))) return editBox('money', 'Kindly enter the claim bill number and amount first.');
+  if ((past('Bill submission') || past('Bill generated')) && !j.BillNo) return editBox('money', 'Kindly enter the CTDMS invoice number and bill amounts first.');
   if (to === 'DO received' && !(+j.DoAmount)) return editBox('ins', 'Kindly enter the DO details from the insurer first.');
-  if (to === 'Customer payment received' && (+j.BillCustomer || 0) - (+j.CustPaid || 0) - (+j.Advance || 0) > 0.5) return editBox('money', 'Kindly enter the amount the customer paid.');
-  if (to === 'Insurance payment received' && !(+j.InsRecd)) return editBox('recd', 'Kindly enter the payment received from the insurer.');
+  if (!isOff(j) && (past('Bill submission') || past('Bill generated')) && String(j.BillCustomer || '').trim() === '') return editBox('money', 'Kindly enter the customer part of the bill (0 if the customer has nothing to pay).');
+  const cd = isOff(j) ? 0 : (+j.BillCustomer || 0) - (+j.CustPaid || 0) - (+j.Advance || 0);
+  if (past('Customer payment received') && cd > 0.5 && !note) {   // money pending: only the owner may let the car go
+    if (INIT.role !== 'OWNER') return editBox('money', `The customer still has ${rs(cd)} to pay. Kindly enter the payment. Only the owner can allow the car to go with money pending.`);
+    return dlg(`${rs(cd)} still to come from the customer`, `<p>If the customer has paid, kindly close this and enter the payment in Money. To let the car move on with the money pending, write the reason. It is kept in the history.</p><label class="f">Reason<textarea class="in" id="dWhy"></textarea></label>`, 'Allow with money pending', async () => {
+      const r = await jsonp('bsMove', {id: j.ID, to, note: $('dWhy').value}); toast('Moved to ' + to + '.'); FILE.job = r.job; upsert(r.job); openJob(j.ID); });
+  }
+  if (/^(Insurance|Claim) payment received$/.test(to) && !(+j.InsRecd)) return editBox('recd', 'Kindly enter the payment received from the insurer.');
   run(async () => { const r = await jsonp('bsMove', {id: j.ID, to, note: note || ''}); toast('Moved to ' + to + '.'); await openJob(j.ID); });
 }
 function pickStage(){
@@ -292,19 +505,20 @@ function pickStage(){
   $('dlgBox').querySelector('.opts').onclick = e => { const b = e.target.closest('[data-s]'); if (!b || b.dataset.s === j.Stage) return; closeDlg(); const n = $('dNote') ? $('dNote').value : ''; move(b.dataset.s, n); };
 }
 const EDIT = {
-  car: ['Customer and car', [['Customer', 'Customer'], ['Mobile', 'Mobile', 'numeric'], ['Model', 'Model'], ['Km', 'Odometer (km)', 'numeric'], ['Promised', 'Promised delivery', 'date'], ['DmsJobNo', 'DMS job card no.'], ['Advisor', 'Advisor'], ['Damage', 'Damage', 'area'], ['Items', 'Items in car'], ['Note', 'Note', 'area']]],
+  car: ['Vehicle details', [['Customer', 'Customer', '', 3], ['Mobile', 'Mobile', 'numeric', 3], ['Chassis', 'Chassis no.', '', 4], ['Model', 'Model'], ['Colour', 'Colour', '', 4], ['Transporter', 'Transporter', '', 5], ['LrNo', 'LR no.', '', 5], ['TruckNo', 'Truck no.', '', 5], ['TcNo', 'Trade certificate no.', '', 7], ['Driver', 'Driver', '', 7], ['DriverDl', 'Driver DL no.', '', 7], ['Route', 'Journey (from – to)', '', 7], ['AccidentAt', 'Accident date', 'date', 7], ['AccidentPlace', 'Accident place', '', 7], ['Km', 'Odometer (km)', 'numeric', 3], ['Promised', 'Promised delivery', 'date'], ['DmsJobNo', 'RO no. (CTDMS)', '', 3], ['Advisor', 'Advisor'], ['Damage', 'Damage', 'area'], ['Items', 'Items in car', '', 3], ['Note', 'Note', 'area']]],
   ins: ['Insurance', [['Insurer', 'Insurer', 'ins'], ['PolicyNo', 'Policy no.'], ['ClaimNo', 'Claim no.'], ['ClaimAt', 'Claim intimated on', 'date'], ['Surveyor', 'Surveyor name'], ['SurveyorMob', 'Surveyor mobile', 'numeric'], ['SurveyorEmail', 'Surveyor email', 'email'], ['DoNo', 'DO no.', '', 2], ['DoDate', 'DO date', 'date', 2], ['DoAmount', 'DO amount (₹)', 'numeric', 2], ['SurveyAt', 'Survey date', 'date']]],
-  money: ['Money', [['Estimate', 'Estimate (₹)', 'numeric'], ['Approved', 'Approved by insurer (₹)', 'numeric', 1], ['CustShare', 'Customer share (₹)', 'numeric', 1], ['Advance', 'Advance taken (₹)', 'numeric'],
-    ['BillNo', 'Bill no.'], ['BillDate', 'Bill date', 'date'], ['BillInsurer', 'Bill: insurer part (₹)', 'numeric', 1], ['BillCustomer', 'Bill: customer part (₹)', 'numeric'], ['CustPaid', 'Customer paid at delivery (₹)', 'numeric']]],
+  money: ['Money', [['Estimate', 'Estimate (₹)', 'numeric'], ['Approved', 'Approved by insurer (₹)', 'numeric', 1], ['CustShare', 'Customer share (₹)', 'numeric', 6], ['Advance', 'Advance taken (₹)', 'numeric', 3],
+    ['BillNo', 'CTDMS invoice no.'], ['BillDate', 'CTDMS invoice date', 'date'], ['BillInsurer', 'Bill: insurer part (₹)', 'numeric', 1], ['BillCustomer', 'Bill: customer part (₹)', 'numeric', 3], ['CustPaid', 'Customer paid at delivery (₹)', 'numeric', 3]]],
   recd: ['Insurance payment received', [['InsRecd', 'Amount received (₹)', 'numeric'], ['InsTDS', 'TDS deducted (₹)', 'numeric'], ['InsShort', 'Short payment / disallowed (₹)', 'numeric'], ['InsRecdAt', 'Date received', 'date'], ['InsUTR', 'UTR / reference']]]
 };
+const insList = j => isTransit(j) ? INIT.claimOn.concat(INIT.insurers) : INIT.insurers;
 function editBox(k, msg){
   const j = FILE.job, e = EDIT[k];
-  const flds = e[1].filter(x => x[3] === 2 ? isCashless(j) : !x[3] || isIns(j)).map(x => `<label class="f">${esc(x[1])}${x[2] === 'area' ? `<textarea class="in" data-k="${x[0]}">${esc(j[x[0]] || '')}</textarea>` : x[2] === 'ins' ? `<select class="in" data-k="${x[0]}"><option value=""></option>${INIT.insurers.map(i => `<option ${i === j.Insurer ? 'selected' : ''}>${esc(i)}</option>`).join('')}</select>` :
+  const flds = e[1].filter(x => ({1: isIns(j), 2: isCashless(j), 3: !isOff(j), 4: isOff(j), 5: isTransit(j), 7: isTC(j), 6: isIns(j) && !isOff(j)})[x[3]] ?? true).map(x => `<label class="f">${esc(x[0] === 'Insurer' && isTransit(j) ? 'Claim on' : lbl(j, x[1]))}${x[2] === 'area' ? `<textarea class="in" data-k="${x[0]}">${esc(j[x[0]] || '')}</textarea>` : x[2] === 'ins' ? `<select class="in" data-k="${x[0]}"><option value=""></option>${insList(j).map(i => `<option ${i === j.Insurer ? 'selected' : ''}>${esc(i)}</option>`).join('')}</select>` :
     `<input class="in" data-k="${x[0]}" ${x[2] === 'date' ? 'type="date"' : x[2] === 'numeric' ? 'inputmode="decimal"' : x[2] === 'email' ? 'type="email"' : ''} value="${esc(j[x[0]] || '')}" autocomplete="off">`}</label>`).join('');
-  dlg(e[0], (msg ? `<p style="color:var(--warn);font-weight:700">${esc(msg)}</p>` : '') + `<div class="grid2">${flds}</div>`, 'Save', async () => {
+  dlg(lbl(j, e[0]), (msg ? `<p style="color:var(--warn);font-weight:700">${esc(msg)}</p>` : '') + `<div class="grid2">${flds}</div>`, 'Save', async () => {
     const f = {}; $('dlgBox').querySelectorAll('[data-k]').forEach(i => { f[i.dataset.k] = i.value; });
-    const r = await jsonp('bsSave', {id: j.ID, f}); FILE.job = r.job; upsert(r.job); vJob(); toast('Saved.');
+    const r = await jsonp('bsSave', {id: j.ID, f}); FILE.job = r.job; if (r.moves) FILE.moves = r.moves; upsert(r.job); vJob(); toast('Saved.');
   });
 }
 function dlg(title, html, okText, ok){
@@ -335,10 +549,10 @@ $('view').addEventListener('click', e => {
   const f = e.target.closest('[data-f]'); if (f) { FILTER = f.dataset.f; return vCars(); }
   const ed = e.target.closest('[data-edit]'); if (ed) return editBox(ed.dataset.edit);
 });
-function go(v){ VIEW = v; CUR = null; setNav(v); window.scrollTo(0, 0); ({today: vToday, cars: vCars, ins: vIns, new: vNew})[v](); }
+function go(v){ if (v === 'new' && VIEW !== 'new') NEWF = {}; VIEW = v; CUR = null; setNav(v); window.scrollTo(0, 0); ({today: vToday, cars: vCars, ins: vIns, new: vNew, rep: vRep})[v](); }
 $('nav').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (b) { if (b.dataset.v !== 'cars') FILTER = ''; go(b.dataset.v); } });
 $('backBtn').onclick = () => go(VIEW === 'job' ? (document.querySelector('#nav .on') || {}).dataset?.v || 'today' : 'today');
-async function load(){ const r = await jsonp('bsList', {}); JOBS = r.jobs; if (VIEW === 'job' && CUR) await openJob(CUR); else go(VIEW === 'job' ? 'today' : VIEW); }
+async function load(){ REP = null; const r = await jsonp('bsList', {}); JOBS = r.jobs; if (VIEW === 'job' && CUR) await openJob(CUR); else go(VIEW === 'job' ? 'today' : VIEW); }
 $('refresh').onclick = () => run(load);
 (async () => {
   if (!tok()) { $('gate').classList.remove('hide'); $('gate').innerHTML = '<b>Please open Bodyshop from the Staff Portal.</b><button class="btn pri" type="button" onclick="location.href=\'' + PORTAL + '\'">Go to Staff Portal</button>'; $('nav').classList.add('hide'); return; }
