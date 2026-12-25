@@ -172,7 +172,7 @@ details.pl{margin-top:10px}details.pl summary{cursor:pointer;font-weight:700;fon
 <header class="band">
   <div class="row1"><div class="brand"><i>PT</i><span id="who">HR</span></div><button class="iconbtn" id="refresh">Refresh</button><button class="iconbtn" id="portal">Portal</button></div>
   <div class="queue" id="hero"></div>
-  <nav class="tabs" id="tabs" aria-label="View"><button class="on">Candidates</button></nav>
+  <nav class="tabs" id="tabs" aria-label="View"><button class="on" data-tab="c">Candidates</button><button data-tab="m">Messages<span id="mn"></span></button></nav>
 </header>
 <main class="wrap"><div class="posts" id="posts"></div><div class="filters" id="filters"></div><div id="list"></div><div class="links" id="links"></div></main>
 <div id="toast" class="hide" role="status"></div>
@@ -182,7 +182,7 @@ const API = 'https://script.google.com/macros/s/AKfycbzXfD9Cc88ABMVRNXUP71AwsPGG
 const PORTAL = 'https://planettoyota.github.io/main/';
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let D = null, POST = '', ST = 'open', Q = '', OPEN = '';
+let TAB = 'c', D = null, POST = '', ST = 'open', Q = '', OPEN = '';
 const DONE = ['Joined', 'Not suitable', 'Not interested'];
 const CHIP = {New: 'blue', Called: '', 'Not reachable': 'warn', 'Interview fixed': 'warn', 'Interview done': '', Selected: 'ok', Joined: 'ok', 'Not suitable': 'bad', 'Not interested': 'bad'};
 
@@ -215,6 +215,14 @@ function render(){
   $('who').textContent = 'HR · ' + D.me;
   const nw = R.filter(r => r.Status === 'New' || !r.Status).length, iv = R.filter(r => r.Status === 'Interview fixed').length, sel = R.filter(r => r.Status === 'Selected' || r.Status === 'Joined').length;
   $('hero').innerHTML = `<div class="big">${R.length}<small>applications in all</small></div><div class="split"><div><b>${nw}</b>new, not called yet</div><div><b>${iv}</b>interviews fixed</div><div><b>${sel}</b>selected / joined</div></div>`;
+  const M = D.msgs || [], mNew = M.filter(m => m.Status !== 'Handled').length;
+  $('mn').textContent = mNew ? ` (${mNew})` : '';
+  document.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === TAB));
+  if (TAB === 'm') {
+    $('posts').innerHTML = $('filters').innerHTML = '';
+    $('list').innerHTML = `<p class="hint" style="margin-bottom:12px">Job seekers who wrote on WhatsApp. Those waiting for a reply are shown first.</p>` + (M.length ? M.slice().sort((a, b) => (a.Status === 'Handled') - (b.Status === 'Handled')).map(mcard).join('') : '<div class="empty">No messages from job seekers yet.</div>');
+    $('links').innerHTML = `Full sheet: <a href="${esc(D.sheet)}" target="_blank" rel="noopener">Planet Toyota - Candidates</a>, tab Messages`; return;
+  }
   const posts = Array.from(new Set(D.posts.concat(R.map(r => r.Post)))).filter(Boolean);
   $('posts').innerHTML = `<button class="pcard ${POST ? '' : 'on'}" data-post=""><b>${act.length}</b><span>All posts (open applications)</span></button>` +
     posts.map(p => { const n = act.filter(r => r.Post === p).length, nn = R.filter(r => r.Post === p && (r.Status === 'New' || !r.Status)).length;
@@ -244,10 +252,19 @@ function card(r){
       <button class="btn pri full" data-save="${esc(r.ID)}">Save</button></div>` : ''}
   </article>`;
 }
+function mcard(m){
+  const mob = String(m.Mobile || '').replace(/\D/g, '').slice(-10), h = m.Status === 'Handled', t = String(m.At).slice(11, 16);
+  return `<article class="cand"><div class="top"><div><h3>${esc(m.Name || mob)}</h3><div class="sub">${fmtAt(m.At)}${t ? ', ' + esc(fmtIv(m.At).split(', ')[1] || t) : ''} (${ago(m.At)})</div></div><span class="chip ${h ? 'ok' : m.Applied ? 'blue' : 'warn'}">${h ? 'Handled' : m.Applied ? 'Applied' : 'Not applied yet'}</span></div>
+    <dl><dt>Wrote</dt><dd>${esc(m.Text)}</dd>${m.Applied ? `<dt>Applied for</dt><dd>${esc(m.Applied)}</dd>` : ''}${h ? `<dt>Handled by</dt><dd>${esc(m.StatusBy)}, ${fmtAt(m.StatusAt)}</dd>` : ''}</dl>
+    <div class="acts"><a class="btn call sm" href="tel:+91${mob}">Call ${esc(mob)}</a><a class="btn wa sm" href="https://wa.me/91${mob}" target="_blank" rel="noopener">WhatsApp</a><button class="btn sm" data-msg="${esc(m.ID)}" data-to="${h ? 'New' : 'Handled'}">${h ? 'Open again' : 'Mark as handled'}</button></div></article>`;
+}
 const ivVal = s => { const m = String(s || '').match(/^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2})/); return m ? m[1] + 'T' + m[2] : ''; };
 async function load(){ D = await jsonp('hrCandidates'); render(); }
 
 document.addEventListener('click', e => {
+  const tb = e.target.closest('[data-tab]'); if (tb) { TAB = tb.dataset.tab; render(); return; }
+  const mb = e.target.closest('[data-msg]');
+  if (mb) { run(async () => { const r = await jsonp('hrMsgSave', {id: mb.dataset.msg, status: mb.dataset.to}), i = D.msgs.findIndex(x => x.ID === r.row.ID); if (i >= 0) D.msgs[i] = r.row; render(); toast('Saved'); }); return; }
   const p = e.target.closest('[data-post]'); if (p) { POST = p.dataset.post; render(); return; }
   const ed = e.target.closest('[data-edit]'); if (ed) { OPEN = OPEN === ed.dataset.edit ? '' : ed.dataset.edit; render(); return; }
   const sv = e.target.closest('[data-save]');
