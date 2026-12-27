@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="hi-Latn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>Planet Toyota Reception</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Reception">
+<link rel="apple-touch-icon" href="files/reception-icon.png">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700;9..40,800&display=swap" rel="stylesheet">
+<style>
+:root{--red:#E3121B;--ink:#121418;--soft:#F5F3EF;--mut:#5F626A;--line:#E4E1DB}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:#121418;overscroll-behavior:none}
+body{font-family:'DM Sans','Noto Sans Devanagari','Kohinoor Devanagari',system-ui,sans-serif;color:var(--ink);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+button,input{font:inherit;color:inherit}button{border:0;background:none;text-align:left;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:4px solid #7db3ff;outline-offset:2px}
+#stage{position:absolute;left:0;top:0;transform-origin:0 0;background:var(--soft);overflow:hidden}
+.scr{position:absolute;inset:0;display:none;background:var(--soft)}.scr.on{display:block}
+.photo{position:absolute;inset:0;background:url(files/reception.jpg) center 40%/cover}
+.shade{position:absolute;inset:0;background:linear-gradient(90deg,rgba(10,11,14,.93) 0%,rgba(10,11,14,.74) 45%,rgba(10,11,14,.18) 100%)}
+.brand{display:flex;align-items:center;gap:12px;color:#fff;font-weight:700;font-size:20px}
+.brand i{width:38px;height:38px;border-radius:10px;background:var(--red);display:grid;place-items:center;font-style:normal;font-size:15px;font-weight:800}
+#s0{width:100%;height:100%}#s0 .brand{position:absolute;top:36px;left:56px}
+.clock{position:absolute;top:42px;right:56px;color:rgba(255,255,255,.8);font-size:17px}
+.hero{position:absolute;left:56px;top:24%;color:#fff;width:680px}.hero .hi{font-size:32px;font-weight:500;opacity:.88}
+.hero h1{font-size:80px;line-height:1.02;font-weight:700;letter-spacing:-1.5px;margin:10px 0 22px}.hero p{font-size:23px;opacity:.85;line-height:1.5}
+.touch{position:absolute;left:56px;bottom:72px;display:flex;align-items:center;gap:36px;color:#fff}
+.ring{width:84px;height:84px;margin-left:24px;border-radius:50%;background:var(--red);display:grid;place-items:center;animation:pulse 2.6s infinite}.ring:after{content:'';width:22px;height:22px;border-radius:50%;background:#fff}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(227,18,27,.5)}70%,100%{box-shadow:0 0 0 30px rgba(227,18,27,0)}}
+@media (prefers-reduced-motion:reduce){.ring{animation:none}}
+.touch b{font-size:28px;display:block}.touch span{font-size:20px;opacity:.8}
+.side{position:absolute;left:0;top:0;bottom:0;width:410px;background:var(--ink);color:#fff;padding:36px 40px;overflow:hidden}
+.side:after{content:'';position:absolute;left:0;right:0;bottom:0;height:40%;background:linear-gradient(180deg,var(--ink) 0%,rgba(18,20,24,.25) 60%),url(files/reception.jpg) 30% 50%/cover;opacity:.7}
+.side h2{font-size:42px;line-height:1.12;font-weight:700;margin-top:84px;letter-spacing:-.6px;overflow-wrap:anywhere}.side p{font-size:20px;opacity:.82;margin-top:16px;line-height:1.5}
+.main{position:absolute;left:410px;right:0;top:0;bottom:0;padding:48px 60px 96px;display:flex;flex-direction:column}
+.h3{font-size:36px;font-weight:700;letter-spacing:-.5px;line-height:1.2}.lead{font-size:21px;color:var(--mut);margin-top:6px;line-height:1.45}
+.foot{position:absolute;left:470px;right:60px;bottom:28px;display:flex;justify-content:space-between;align-items:center;font-size:17px;color:var(--mut);gap:20px}
+.lnk{min-height:52px;padding:10px 22px;border-radius:14px;border:1px solid var(--line);background:#fff;font-size:18px;font-weight:600;color:var(--ink)}
+.numbox{font-size:60px;font-weight:600;letter-spacing:3px;border-bottom:3px solid var(--ink);padding-bottom:10px;width:540px;height:92px;font-variant-numeric:tabular-nums;white-space:pre}.numbox span{color:#C9C5BE}
+.pad{display:grid;grid-template-columns:repeat(3,170px);gap:14px;margin-top:28px}
+.pad button{height:88px;border-radius:18px;background:#fff;border:1px solid var(--line);text-align:center;font-size:36px;font-weight:600}.pad button:active,.t:active,.m:active,.p:active{background:#FFF0EF}
+.pad .go{background:var(--red);color:#fff;border-color:var(--red);font-size:23px}.pad .go:disabled{opacity:.45}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:22px}
+.t{background:#fff;border:1px solid var(--line);border-radius:22px;padding:16px 22px;display:flex;gap:18px;align-items:center;min-height:108px}
+.t svg{width:44px;height:44px;flex:none;color:var(--red)}.t b{font-size:23px;display:block;line-height:1.2}.t small{font-size:17px;color:var(--mut);display:block;margin-top:3px}
+.t.hot{border:2px solid var(--red);background:#FFF6F5}
+.models{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:22px}
+.m{background:#fff;border:2px solid var(--line);border-radius:18px;padding:18px 14px;font-size:21px;font-weight:600;text-align:center;min-height:92px}.m small{display:block;font-weight:400;color:var(--mut);font-size:16px;margin-top:3px}
+.m.on,.p.on{border-color:var(--red);background:#FFF0EF;color:#A50D14}
+.people{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:20px;overflow:auto;padding-bottom:8px}
+.p{background:#fff;border:2px solid var(--line);border-radius:18px;padding:12px 18px;display:flex;gap:14px;align-items:center;min-height:84px}
+.p i{width:50px;height:50px;border-radius:50%;background:#2A2D33;color:#fff;display:grid;place-items:center;font-style:normal;font-weight:700;font-size:17px;flex:none}.p b{font-size:20px;display:block}.p small{font-size:16px;color:var(--mut)}
+label{font-size:20px;color:var(--mut);display:block;margin:22px 0 8px}
+input{width:100%;height:76px;border-radius:18px;background:#fff;border:2px solid var(--line);font-size:28px;padding:0 22px;-webkit-user-select:text;user-select:text}
+.cta{margin-top:24px;min-height:80px;width:100%;border-radius:20px;background:var(--red);color:#fff;font-size:26px;font-weight:700;text-align:center;padding:10px 20px}.cta:disabled{opacity:.45}.cta.line{background:#fff;color:var(--ink);border:2px solid var(--ink)}
+.row{display:flex;gap:32px;align-items:center;margin-top:24px;background:#fff;border:1px solid var(--line);border-radius:24px;padding:24px}
+.qr{width:230px;height:230px;flex:none;border-radius:12px}.info{font-size:21px;line-height:1.55}.info b{font-size:24px}
+.big{font-size:44px;font-weight:700;letter-spacing:-.8px;line-height:1.15}
+.so{display:flex;gap:26px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:26px;padding:30px 32px}
+.av{width:104px;height:104px;border-radius:50%;background:#2A2D33;color:#fff;display:grid;place-items:center;font-size:38px;font-weight:700;flex:none;box-shadow:0 0 0 4px #fff,0 0 0 7px var(--red)}.so b{font-size:32px;display:block;line-height:1.2}.so span{font-size:21px;color:var(--mut);display:block;margin-top:6px;line-height:1.4}
+.tea{margin-top:26px;padding:22px 26px;border-radius:18px;background:#FBF7EE;border:1px solid #EFE6D2;font-size:21px;line-height:1.5}
+.spin{width:64px;height:64px;border-radius:50%;border:7px solid var(--line);border-top-color:var(--red);animation:sp 1s linear infinite;margin-bottom:26px}@keyframes sp{to{transform:rotate(360deg)}}
+.mid{flex:1;display:flex;flex-direction:column;justify-content:center}
+.err{color:#A50D14;font-size:20px;margin-top:14px;min-height:28px}
+#net{position:absolute;right:14px;bottom:12px;width:12px;height:12px;border-radius:50%;background:#e9a100;display:none;z-index:5}
+#turn{position:fixed;inset:0;background:#121418;color:#fff;display:none;place-items:center;text-align:center;font-size:26px;line-height:1.5;padding:40px;z-index:20}
+@media (orientation:portrait){#turn{display:grid}}
+</style>
+</head>
+<body>
+<div id="stage">
+<button class="scr" id="s0" aria-label="Start"><span class="photo"></span><span class="shade"></span><span class="brand"><i>PT</i>Planet Toyota, Narnaul</span><span class="clock" id="clk"></span>
+<span class="hero" style="display:block"><span class="hi" style="display:block">नमस्ते, Namaste</span><h1>Welcome to<br>Planet Toyota</h1><p>आपका स्वागत है। हम आपकी किस प्रकार सहायता कर सकते हैं?<br>We would be glad to assist you.</p></span>
+<span class="touch"><span class="ring"></span><span><b>शुरू करने के लिए स्क्रीन छुइए</b><span>Kindly touch the screen to begin</span></span></span></button>
+
+<div class="scr" id="s1"><div class="side"><div class="brand"><i>PT</i>Planet Toyota</div><h2>Aapka mobile number?</h2><p>Isse hum sahi vyakti ko turant suchit kar sakenge.<br>So that we can call the right person for you.</p></div>
+<div class="main"><div class="lead" style="margin:0 0 10px">मोबाइल नंबर, Mobile number</div><div class="numbox" id="num"></div>
+<div class="pad" id="pad"><button>1</button><button>2</button><button>3</button><button>4</button><button>5</button><button>6</button><button>7</button><button>8</button><button>9</button><button data-k="del" aria-label="Delete">⌫</button><button>0</button><button class="go" data-k="go" disabled>आगे, Next</button></div><div class="err" id="numErr"></div></div>
+<div class="foot"><span>Aapka number keval aapki sahayata ke liye hai.</span><button class="lnk" data-go="skip">Bina number ke aage badhein</button></div></div>
+
+<div class="scr" id="s2"><div class="side"><div class="brand"><i>PT</i>Planet Toyota</div><h2 id="hi2"></h2><p id="sub2"></p></div>
+<div class="main"><div class="h3">Aaj aap kis kaam se aaye hain?</div><div class="lead">Kripya ek chuniye. Kindly tap one.</div><div class="tiles" id="tiles"></div></div>
+<div class="foot"><button class="lnk" data-go="home">Shuru se</button><button class="lnk" id="notme" data-go="notme"></button></div></div>
+
+<div class="scr" id="s3"><div class="side"><div class="brand"><i>PT</i>Planet Toyota</div><h2>Kaunsi gaadi pasand hai?</h2><p>Ek ya usse zyada chun sakte hain.<br>You may pick more than one.</p></div>
+<div class="main"><div class="h3">Kaunsi Toyota dekhna chahenge?</div><div class="models" id="models"></div><button class="cta" id="carGo">Aage badhein</button></div><div class="foot"><button class="lnk" data-go="back2">Peeche</button><span></span></div></div>
+
+<div class="scr" id="s4"><div class="side"><div class="brand"><i>PT</i>Planet Toyota</div><h2>Aap kisse milna chahenge?</h2><p>Hum unhe suchit kar denge.<br>We will let them know.</p></div>
+<div class="main"><div class="h3">Kripya naam chuniye</div><div class="people" id="people"></div></div><div class="foot"><button class="lnk" data-go="back2">Peeche</button><span></span></div></div>
+
+<div class="scr" id="s5"><div class="side"><div class="brand"><i>PT</i>Planet Toyota</div><h2>Aapka shubh naam?</h2><p>May we know your good name?</p></div>
+<div class="main"><form id="nameForm" autocomplete="off"><label for="nm" style="margin-top:0">Naam, Name</label><input id="nm" maxlength="50" autocomplete="off" autocorrect="off" autocapitalize="words" enterkeyhint="done" placeholder="Kripya naam likhiye">
+<div id="coBox"><label for="co">Company ya sanstha (agar ho)</label><input id="co" maxlength="50" autocomplete="off" autocorrect="off" placeholder="Bank, company"></div><button class="cta" id="nameGo">Aage badhein</button><div class="err" id="nameErr"></div></form></div>
+<div class="foot"><button class="lnk" data-go="back2">Peeche</button><span></span></div></div>
+
+<div class="scr" id="s6"><div class="side"><div class="brand"><i>PT</i>Planet Toyota</div><h2>Service ke liye aaye hain?</h2><p>Hamara workshop Rewari Road par hai.<br>Our workshop is on Rewari Road.</p></div>
+<div class="main"><div class="h3">Planet Toyota Workshop</div><div class="row"><svg class="qr" viewBox="0 0 33 33" role="img" aria-label="QR code"><path fill="#fff" d="M0 0h33v33H0z"/><path fill="#121418" d="M2 2h1v1h-1zM3 2h1v1h-1zM4 2h1v1h-1zM5 2h1v1h-1zM6 2h1v1h-1zM7 2h1v1h-1zM8 2h1v1h-1zM11 2h1v1h-1zM14 2h1v1h-1zM15 2h1v1h-1zM18 2h1v1h-1zM19 2h1v1h-1zM20 2h1v1h-1zM21 2h1v1h-1zM22 2h1v1h-1zM24 2h1v1h-1zM25 2h1v1h-1zM26 2h1v1h-1zM27 2h1v1h-1zM28 2h1v1h-1zM29 2h1v1h-1zM30 2h1v1h-1zM2 3h1v1h-1zM8 3h1v1h-1zM14 3h1v1h-1zM17 3h1v1h-1zM18 3h1v1h-1zM22 3h1v1h-1zM24 3h1v1h-1zM30 3h1v1h-1zM2 4h1v1h-1zM4 4h1v1h-1zM5 4h1v1h-1zM6 4h1v1h-1zM8 4h1v1h-1zM10 4h1v1h-1zM12 4h1v1h-1zM14 4h1v1h-1zM18 4h1v1h-1zM20 4h1v1h-1zM21 4h1v1h-1zM22 4h1v1h-1zM24 4h1v1h-1zM26 4h1v1h-1zM27 4h1v1h-1zM28 4h1v1h-1zM30 4h1v1h-1zM2 5h1v1h-1zM4 5h1v1h-1zM5 5h1v1h-1zM6 5h1v1h-1zM8 5h1v1h-1zM10 5h1v1h-1zM11 5h1v1h-1zM15 5h1v1h-1zM16 5h1v1h-1zM17 5h1v1h-1zM18 5h1v1h-1zM19 5h1v1h-1zM20 5h1v1h-1zM24 5h1v1h-1zM26 5h1v1h-1zM27 5h1v1h-1zM28 5h1v1h-1zM30 5h1v1h-1zM2 6h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM8 6h1v1h-1zM10 6h1v1h-1zM14 6h1v1h-1zM16 6h1v1h-1zM19 6h1v1h-1zM20 6h1v1h-1zM21 6h1v1h-1zM22 6h1v1h-1zM24 6h1v1h-1zM26 6h1v1h-1zM27 6h1v1h-1zM28 6h1v1h-1zM30 6h1v1h-1zM2 7h1v1h-1zM8 7h1v1h-1zM10 7h1v1h-1zM13 7h1v1h-1zM15 7h1v1h-1zM16 7h1v1h-1zM17 7h1v1h-1zM18 7h1v1h-1zM19 7h1v1h-1zM24 7h1v1h-1zM30 7h1v1h-1zM2 8h1v1h-1zM3 8h1v1h-1zM4 8h1v1h-1zM5 8h1v1h-1zM6 8h1v1h-1zM7 8h1v1h-1zM8 8h1v1h-1zM10 8h1v1h-1zM12 8h1v1h-1zM14 8h1v1h-1zM16 8h1v1h-1zM18 8h1v1h-1zM20 8h1v1h-1zM22 8h1v1h-1zM24 8h1v1h-1zM25 8h1v1h-1zM26 8h1v1h-1zM27 8h1v1h-1zM28 8h1v1h-1zM29 8h1v1h-1zM30 8h1v1h-1zM10 9h1v1h-1zM12 9h1v1h-1zM13 9h1v1h-1zM14 9h1v1h-1zM17 9h1v1h-1zM18 9h1v1h-1zM21 9h1v1h-1zM22 9h1v1h-1zM2 10h1v1h-1zM4 10h1v1h-1zM5 10h1v1h-1zM6 10h1v1h-1zM7 10h1v1h-1zM8 10h1v1h-1zM11 10h1v1h-1zM13 10h1v1h-1zM14 10h1v1h-1zM16 10h1v1h-1zM17 10h1v1h-1zM19 10h1v1h-1zM21 10h1v1h-1zM24 10h1v1h-1zM25 10h1v1h-1zM26 10h1v1h-1zM27 10h1v1h-1zM28 10h1v1h-1zM4 11h1v1h-1zM5 11h1v1h-1zM6 11h1v1h-1zM7 11h1v1h-1zM9 11h1v1h-1zM12 11h1v1h-1zM17 11h1v1h-1zM18 11h1v1h-1zM20 11h1v1h-1zM21 11h1v1h-1zM23 11h1v1h-1zM24 11h1v1h-1zM26 11h1v1h-1zM30 11h1v1h-1zM4 12h1v1h-1zM5 12h1v1h-1zM8 12h1v1h-1zM10 12h1v1h-1zM11 12h1v1h-1zM15 12h1v1h-1zM17 12h1v1h-1zM18 12h1v1h-1zM20 12h1v1h-1zM22 12h1v1h-1zM24 12h1v1h-1zM25 12h1v1h-1zM2 13h1v1h-1zM3 13h1v1h-1zM4 13h1v1h-1zM6 13h1v1h-1zM9 13h1v1h-1zM12 13h1v1h-1zM13 13h1v1h-1zM14 13h1v1h-1zM21 13h1v1h-1zM22 13h1v1h-1zM23 13h1v1h-1zM24 13h1v1h-1zM26 13h1v1h-1zM27 13h1v1h-1zM29 13h1v1h-1zM3 14h1v1h-1zM7 14h1v1h-1zM8 14h1v1h-1zM9 14h1v1h-1zM10 14h1v1h-1zM11 14h1v1h-1zM12 14h1v1h-1zM13 14h1v1h-1zM14 14h1v1h-1zM16 14h1v1h-1zM17 14h1v1h-1zM21 14h1v1h-1zM25 14h1v1h-1zM27 14h1v1h-1zM28 14h1v1h-1zM2 15h1v1h-1zM4 15h1v1h-1zM5 15h1v1h-1zM6 15h1v1h-1zM9 15h1v1h-1zM10 15h1v1h-1zM12 15h1v1h-1zM14 15h1v1h-1zM16 15h1v1h-1zM18 15h1v1h-1zM21 15h1v1h-1zM22 15h1v1h-1zM23 15h1v1h-1zM24 15h1v1h-1zM25 15h1v1h-1zM26 15h1v1h-1zM30 15h1v1h-1zM2 16h1v1h-1zM3 16h1v1h-1zM4 16h1v1h-1zM5 16h1v1h-1zM8 16h1v1h-1zM9 16h1v1h-1zM10 16h1v1h-1zM11 16h1v1h-1zM14 16h1v1h-1zM16 16h1v1h-1zM17 16h1v1h-1zM18 16h1v1h-1zM22 16h1v1h-1zM23 16h1v1h-1zM26 16h1v1h-1zM27 16h1v1h-1zM28 16h1v1h-1zM2 17h1v1h-1zM3 17h1v1h-1zM4 17h1v1h-1zM6 17h1v1h-1zM9 17h1v1h-1zM12 17h1v1h-1zM14 17h1v1h-1zM16 17h1v1h-1zM17 17h1v1h-1zM18 17h1v1h-1zM21 17h1v1h-1zM22 17h1v1h-1zM26 17h1v1h-1zM29 17h1v1h-1zM5 18h1v1h-1zM7 18h1v1h-1zM8 18h1v1h-1zM11 18h1v1h-1zM13 18h1v1h-1zM14 18h1v1h-1zM15 18h1v1h-1zM17 18h1v1h-1zM19 18h1v1h-1zM21 18h1v1h-1zM25 18h1v1h-1zM27 18h1v1h-1zM28 18h1v1h-1zM2 19h1v1h-1zM3 19h1v1h-1zM9 19h1v1h-1zM11 19h1v1h-1zM16 19h1v1h-1zM18 19h1v1h-1zM19 19h1v1h-1zM20 19h1v1h-1zM21 19h1v1h-1zM22 19h1v1h-1zM24 19h1v1h-1zM25 19h1v1h-1zM26 19h1v1h-1zM28 19h1v1h-1zM30 19h1v1h-1zM2 20h1v1h-1zM4 20h1v1h-1zM6 20h1v1h-1zM8 20h1v1h-1zM11 20h1v1h-1zM13 20h1v1h-1zM14 20h1v1h-1zM15 20h1v1h-1zM16 20h1v1h-1zM17 20h1v1h-1zM18 20h1v1h-1zM22 20h1v1h-1zM23 20h1v1h-1zM25 20h1v1h-1zM26 20h1v1h-1zM28 20h1v1h-1zM2 21h1v1h-1zM5 21h1v1h-1zM6 21h1v1h-1zM10 21h1v1h-1zM11 21h1v1h-1zM12 21h1v1h-1zM16 21h1v1h-1zM21 21h1v1h-1zM22 21h1v1h-1zM23 21h1v1h-1zM26 21h1v1h-1zM29 21h1v1h-1zM2 22h1v1h-1zM4 22h1v1h-1zM6 22h1v1h-1zM7 22h1v1h-1zM8 22h1v1h-1zM19 22h1v1h-1zM22 22h1v1h-1zM23 22h1v1h-1zM24 22h1v1h-1zM25 22h1v1h-1zM26 22h1v1h-1zM28 22h1v1h-1zM29 22h1v1h-1zM30 22h1v1h-1zM10 23h1v1h-1zM11 23h1v1h-1zM12 23h1v1h-1zM14 23h1v1h-1zM15 23h1v1h-1zM17 23h1v1h-1zM18 23h1v1h-1zM19 23h1v1h-1zM22 23h1v1h-1zM26 23h1v1h-1zM27 23h1v1h-1zM28 23h1v1h-1zM29 23h1v1h-1zM30 23h1v1h-1zM2 24h1v1h-1zM3 24h1v1h-1zM4 24h1v1h-1zM5 24h1v1h-1zM6 24h1v1h-1zM7 24h1v1h-1zM8 24h1v1h-1zM12 24h1v1h-1zM14 24h1v1h-1zM15 24h1v1h-1zM16 24h1v1h-1zM17 24h1v1h-1zM20 24h1v1h-1zM21 24h1v1h-1zM22 24h1v1h-1zM24 24h1v1h-1zM26 24h1v1h-1zM27 24h1v1h-1zM28 24h1v1h-1zM2 25h1v1h-1zM8 25h1v1h-1zM10 25h1v1h-1zM11 25h1v1h-1zM12 25h1v1h-1zM14 25h1v1h-1zM15 25h1v1h-1zM21 25h1v1h-1zM22 25h1v1h-1zM26 25h1v1h-1zM2 26h1v1h-1zM4 26h1v1h-1zM5 26h1v1h-1zM6 26h1v1h-1zM8 26h1v1h-1zM10 26h1v1h-1zM11 26h1v1h-1zM12 26h1v1h-1zM13 26h1v1h-1zM14 26h1v1h-1zM16 26h1v1h-1zM19 26h1v1h-1zM20 26h1v1h-1zM22 26h1v1h-1zM23 26h1v1h-1zM24 26h1v1h-1zM25 26h1v1h-1zM26 26h1v1h-1zM28 26h1v1h-1zM29 26h1v1h-1zM30 26h1v1h-1zM2 27h1v1h-1zM4 27h1v1h-1zM5 27h1v1h-1zM6 27h1v1h-1zM8 27h1v1h-1zM10 27h1v1h-1zM11 27h1v1h-1zM12 27h1v1h-1zM13 27h1v1h-1zM14 27h1v1h-1zM15 27h1v1h-1zM18 27h1v1h-1zM22 27h1v1h-1zM27 27h1v1h-1zM28 27h1v1h-1zM29 27h1v1h-1zM30 27h1v1h-1zM2 28h1v1h-1zM4 28h1v1h-1zM5 28h1v1h-1zM6 28h1v1h-1zM8 28h1v1h-1zM10 28h1v1h-1zM11 28h1v1h-1zM14 28h1v1h-1zM16 28h1v1h-1zM17 28h1v1h-1zM19 28h1v1h-1zM20 28h1v1h-1zM21 28h1v1h-1zM22 28h1v1h-1zM24 28h1v1h-1zM25 28h1v1h-1zM26 28h1v1h-1zM27 28h1v1h-1zM28 28h1v1h-1zM29 28h1v1h-1zM2 29h1v1h-1zM8 29h1v1h-1zM11 29h1v1h-1zM13 29h1v1h-1zM14 29h1v1h-1zM17 29h1v1h-1zM18 29h1v1h-1zM22 29h1v1h-1zM23 29h1v1h-1zM25 29h1v1h-1zM26 29h1v1h-1zM27 29h1v1h-1zM29 29h1v1h-1zM2 30h1v1h-1zM3 30h1v1h-1zM4 30h1v1h-1zM5 30h1v1h-1zM6 30h1v1h-1zM7 30h1v1h-1zM8 30h1v1h-1zM10 30h1v1h-1zM11 30h1v1h-1zM15 30h1v1h-1zM17 30h1v1h-1zM19 30h1v1h-1zM23 30h1v1h-1zM25 30h1v1h-1zM28 30h1v1h-1z"/></svg><div class="info"><b>Surana, Rewari Road, Narnaul</b><br>Gaadi chhodne ka samay: Monday se Saturday, subah 9 baje se dopahar 3 baje tak<br>Service: 70566 62521, 70566 62522<br>Raasta dekhne ke liye QR code scan kijiye</div></div>
+<button class="cta" data-ch="svc">Service advisor se call chahiye</button><button class="cta line" data-ch="svcinfo" style="margin-top:14px">Theek hai, dhanyavaad</button></div><div class="foot"><button class="lnk" data-go="back2">Peeche</button><span></span></div></div>
+
+<div class="scr" id="s7"><div class="side"><div class="brand"><i>PT</i>Planet Toyota</div><h2>Hamari team mein aapka swagat hai</h2><p>Aapki ruchi ke liye dhanyavaad.<br>Thank you for your interest.</p></div>
+<div class="main"><div class="h3">Job ke liye apply kijiye</div><div class="row"><svg class="qr" viewBox="0 0 37 37" role="img" aria-label="QR code"><path fill="#fff" d="M0 0h37v37H0z"/><path fill="#121418" d="M2 2h1v1h-1zM3 2h1v1h-1zM4 2h1v1h-1zM5 2h1v1h-1zM6 2h1v1h-1zM7 2h1v1h-1zM8 2h1v1h-1zM11 2h1v1h-1zM12 2h1v1h-1zM13 2h1v1h-1zM18 2h1v1h-1zM19 2h1v1h-1zM20 2h1v1h-1zM21 2h1v1h-1zM22 2h1v1h-1zM24 2h1v1h-1zM25 2h1v1h-1zM28 2h1v1h-1zM29 2h1v1h-1zM30 2h1v1h-1zM31 2h1v1h-1zM32 2h1v1h-1zM33 2h1v1h-1zM34 2h1v1h-1zM2 3h1v1h-1zM8 3h1v1h-1zM11 3h1v1h-1zM12 3h1v1h-1zM13 3h1v1h-1zM17 3h1v1h-1zM18 3h1v1h-1zM23 3h1v1h-1zM28 3h1v1h-1zM34 3h1v1h-1zM2 4h1v1h-1zM4 4h1v1h-1zM5 4h1v1h-1zM6 4h1v1h-1zM8 4h1v1h-1zM10 4h1v1h-1zM11 4h1v1h-1zM12 4h1v1h-1zM16 4h1v1h-1zM17 4h1v1h-1zM21 4h1v1h-1zM22 4h1v1h-1zM23 4h1v1h-1zM28 4h1v1h-1zM30 4h1v1h-1zM31 4h1v1h-1zM32 4h1v1h-1zM34 4h1v1h-1zM2 5h1v1h-1zM4 5h1v1h-1zM5 5h1v1h-1zM6 5h1v1h-1zM8 5h1v1h-1zM10 5h1v1h-1zM11 5h1v1h-1zM14 5h1v1h-1zM19 5h1v1h-1zM21 5h1v1h-1zM22 5h1v1h-1zM24 5h1v1h-1zM26 5h1v1h-1zM28 5h1v1h-1zM30 5h1v1h-1zM31 5h1v1h-1zM32 5h1v1h-1zM34 5h1v1h-1zM2 6h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM8 6h1v1h-1zM10 6h1v1h-1zM14 6h1v1h-1zM15 6h1v1h-1zM16 6h1v1h-1zM17 6h1v1h-1zM18 6h1v1h-1zM21 6h1v1h-1zM23 6h1v1h-1zM24 6h1v1h-1zM25 6h1v1h-1zM28 6h1v1h-1zM30 6h1v1h-1zM31 6h1v1h-1zM32 6h1v1h-1zM34 6h1v1h-1zM2 7h1v1h-1zM8 7h1v1h-1zM10 7h1v1h-1zM14 7h1v1h-1zM15 7h1v1h-1zM16 7h1v1h-1zM19 7h1v1h-1zM22 7h1v1h-1zM23 7h1v1h-1zM24 7h1v1h-1zM26 7h1v1h-1zM28 7h1v1h-1zM34 7h1v1h-1zM2 8h1v1h-1zM3 8h1v1h-1zM4 8h1v1h-1zM5 8h1v1h-1zM6 8h1v1h-1zM7 8h1v1h-1zM8 8h1v1h-1zM10 8h1v1h-1zM12 8h1v1h-1zM14 8h1v1h-1zM16 8h1v1h-1zM18 8h1v1h-1zM20 8h1v1h-1zM22 8h1v1h-1zM24 8h1v1h-1zM26 8h1v1h-1zM28 8h1v1h-1zM29 8h1v1h-1zM30 8h1v1h-1zM31 8h1v1h-1zM32 8h1v1h-1zM33 8h1v1h-1zM34 8h1v1h-1zM10 9h1v1h-1zM11 9h1v1h-1zM12 9h1v1h-1zM13 9h1v1h-1zM16 9h1v1h-1zM18 9h1v1h-1zM21 9h1v1h-1zM23 9h1v1h-1zM25 9h1v1h-1zM2 10h1v1h-1zM4 10h1v1h-1zM5 10h1v1h-1zM6 10h1v1h-1zM7 10h1v1h-1zM8 10h1v1h-1zM14 10h1v1h-1zM15 10h1v1h-1zM19 10h1v1h-1zM24 10h1v1h-1zM25 10h1v1h-1zM26 10h1v1h-1zM28 10h1v1h-1zM29 10h1v1h-1zM30 10h1v1h-1zM31 10h1v1h-1zM32 10h1v1h-1zM7 11h1v1h-1zM10 11h1v1h-1zM13 11h1v1h-1zM14 11h1v1h-1zM15 11h1v1h-1zM18 11h1v1h-1zM20 11h1v1h-1zM21 11h1v1h-1zM23 11h1v1h-1zM24 11h1v1h-1zM25 11h1v1h-1zM28 11h1v1h-1zM29 11h1v1h-1zM31 11h1v1h-1zM32 11h1v1h-1zM34 11h1v1h-1zM2 12h1v1h-1zM3 12h1v1h-1zM5 12h1v1h-1zM8 12h1v1h-1zM10 12h1v1h-1zM15 12h1v1h-1zM16 12h1v1h-1zM17 12h1v1h-1zM19 12h1v1h-1zM22 12h1v1h-1zM23 12h1v1h-1zM24 12h1v1h-1zM26 12h1v1h-1zM30 12h1v1h-1zM32 12h1v1h-1zM33 12h1v1h-1zM5 13h1v1h-1zM10 13h1v1h-1zM15 13h1v1h-1zM18 13h1v1h-1zM23 13h1v1h-1zM25 13h1v1h-1zM28 13h1v1h-1zM30 13h1v1h-1zM31 13h1v1h-1zM32 13h1v1h-1zM33 13h1v1h-1zM3 14h1v1h-1zM5 14h1v1h-1zM8 14h1v1h-1zM10 14h1v1h-1zM11 14h1v1h-1zM13 14h1v1h-1zM14 14h1v1h-1zM16 14h1v1h-1zM19 14h1v1h-1zM24 14h1v1h-1zM25 14h1v1h-1zM26 14h1v1h-1zM27 14h1v1h-1zM30 14h1v1h-1zM31 14h1v1h-1zM2 15h1v1h-1zM3 15h1v1h-1zM5 15h1v1h-1zM7 15h1v1h-1zM10 15h1v1h-1zM11 15h1v1h-1zM13 15h1v1h-1zM14 15h1v1h-1zM15 15h1v1h-1zM17 15h1v1h-1zM19 15h1v1h-1zM20 15h1v1h-1zM21 15h1v1h-1zM22 15h1v1h-1zM23 15h1v1h-1zM25 15h1v1h-1zM26 15h1v1h-1zM28 15h1v1h-1zM33 15h1v1h-1zM34 15h1v1h-1zM5 16h1v1h-1zM6 16h1v1h-1zM7 16h1v1h-1zM8 16h1v1h-1zM11 16h1v1h-1zM13 16h1v1h-1zM15 16h1v1h-1zM16 16h1v1h-1zM17 16h1v1h-1zM20 16h1v1h-1zM23 16h1v1h-1zM24 16h1v1h-1zM27 16h1v1h-1zM28 16h1v1h-1zM31 16h1v1h-1zM32 16h1v1h-1zM33 16h1v1h-1zM3 17h1v1h-1zM5 17h1v1h-1zM6 17h1v1h-1zM7 17h1v1h-1zM9 17h1v1h-1zM10 17h1v1h-1zM14 17h1v1h-1zM18 17h1v1h-1zM21 17h1v1h-1zM23 17h1v1h-1zM25 17h1v1h-1zM26 17h1v1h-1zM27 17h1v1h-1zM28 17h1v1h-1zM29 17h1v1h-1zM31 17h1v1h-1zM32 17h1v1h-1zM2 18h1v1h-1zM3 18h1v1h-1zM4 18h1v1h-1zM5 18h1v1h-1zM6 18h1v1h-1zM8 18h1v1h-1zM9 18h1v1h-1zM10 18h1v1h-1zM11 18h1v1h-1zM12 18h1v1h-1zM15 18h1v1h-1zM16 18h1v1h-1zM19 18h1v1h-1zM24 18h1v1h-1zM26 18h1v1h-1zM27 18h1v1h-1zM29 18h1v1h-1zM30 18h1v1h-1zM34 18h1v1h-1zM4 19h1v1h-1zM5 19h1v1h-1zM6 19h1v1h-1zM7 19h1v1h-1zM11 19h1v1h-1zM12 19h1v1h-1zM13 19h1v1h-1zM15 19h1v1h-1zM21 19h1v1h-1zM22 19h1v1h-1zM25 19h1v1h-1zM27 19h1v1h-1zM28 19h1v1h-1zM29 19h1v1h-1zM31 19h1v1h-1zM32 19h1v1h-1zM34 19h1v1h-1zM3 20h1v1h-1zM4 20h1v1h-1zM7 20h1v1h-1zM8 20h1v1h-1zM11 20h1v1h-1zM12 20h1v1h-1zM13 20h1v1h-1zM14 20h1v1h-1zM16 20h1v1h-1zM17 20h1v1h-1zM20 20h1v1h-1zM23 20h1v1h-1zM24 20h1v1h-1zM27 20h1v1h-1zM29 20h1v1h-1zM30 20h1v1h-1zM32 20h1v1h-1zM33 20h1v1h-1zM2 21h1v1h-1zM7 21h1v1h-1zM10 21h1v1h-1zM11 21h1v1h-1zM12 21h1v1h-1zM14 21h1v1h-1zM16 21h1v1h-1zM22 21h1v1h-1zM23 21h1v1h-1zM24 21h1v1h-1zM26 21h1v1h-1zM27 21h1v1h-1zM29 21h1v1h-1zM30 21h1v1h-1zM31 21h1v1h-1zM32 21h1v1h-1zM33 21h1v1h-1zM2 22h1v1h-1zM3 22h1v1h-1zM4 22h1v1h-1zM5 22h1v1h-1zM6 22h1v1h-1zM7 22h1v1h-1zM8 22h1v1h-1zM10 22h1v1h-1zM11 22h1v1h-1zM12 22h1v1h-1zM15 22h1v1h-1zM16 22h1v1h-1zM17 22h1v1h-1zM19 22h1v1h-1zM22 22h1v1h-1zM24 22h1v1h-1zM27 22h1v1h-1zM29 22h1v1h-1zM30 22h1v1h-1zM31 22h1v1h-1zM33 22h1v1h-1zM34 22h1v1h-1zM2 23h1v1h-1zM3 23h1v1h-1zM4 23h1v1h-1zM5 23h1v1h-1zM6 23h1v1h-1zM7 23h1v1h-1zM9 23h1v1h-1zM11 23h1v1h-1zM12 23h1v1h-1zM14 23h1v1h-1zM15 23h1v1h-1zM16 23h1v1h-1zM18 23h1v1h-1zM20 23h1v1h-1zM21 23h1v1h-1zM22 23h1v1h-1zM25 23h1v1h-1zM28 23h1v1h-1zM31 23h1v1h-1zM34 23h1v1h-1zM2 24h1v1h-1zM4 24h1v1h-1zM5 24h1v1h-1zM7 24h1v1h-1zM8 24h1v1h-1zM12 24h1v1h-1zM13 24h1v1h-1zM16 24h1v1h-1zM17 24h1v1h-1zM18 24h1v1h-1zM22 24h1v1h-1zM24 24h1v1h-1zM26 24h1v1h-1zM30 24h1v1h-1zM33 24h1v1h-1zM2 25h1v1h-1zM5 25h1v1h-1zM9 25h1v1h-1zM11 25h1v1h-1zM13 25h1v1h-1zM14 25h1v1h-1zM17 25h1v1h-1zM20 25h1v1h-1zM21 25h1v1h-1zM23 25h1v1h-1zM24 25h1v1h-1zM25 25h1v1h-1zM26 25h1v1h-1zM29 25h1v1h-1zM32 25h1v1h-1zM33 25h1v1h-1zM34 25h1v1h-1zM2 26h1v1h-1zM7 26h1v1h-1zM8 26h1v1h-1zM10 26h1v1h-1zM12 26h1v1h-1zM13 26h1v1h-1zM14 26h1v1h-1zM15 26h1v1h-1zM19 26h1v1h-1zM22 26h1v1h-1zM24 26h1v1h-1zM26 26h1v1h-1zM27 26h1v1h-1zM28 26h1v1h-1zM29 26h1v1h-1zM30 26h1v1h-1zM34 26h1v1h-1zM10 27h1v1h-1zM11 27h1v1h-1zM12 27h1v1h-1zM14 27h1v1h-1zM15 27h1v1h-1zM16 27h1v1h-1zM18 27h1v1h-1zM19 27h1v1h-1zM20 27h1v1h-1zM21 27h1v1h-1zM22 27h1v1h-1zM24 27h1v1h-1zM26 27h1v1h-1zM30 27h1v1h-1zM32 27h1v1h-1zM34 27h1v1h-1zM2 28h1v1h-1zM3 28h1v1h-1zM4 28h1v1h-1zM5 28h1v1h-1zM6 28h1v1h-1zM7 28h1v1h-1zM8 28h1v1h-1zM13 28h1v1h-1zM14 28h1v1h-1zM15 28h1v1h-1zM17 28h1v1h-1zM18 28h1v1h-1zM22 28h1v1h-1zM23 28h1v1h-1zM24 28h1v1h-1zM25 28h1v1h-1zM26 28h1v1h-1zM28 28h1v1h-1zM30 28h1v1h-1zM32 28h1v1h-1zM33 28h1v1h-1zM2 29h1v1h-1zM8 29h1v1h-1zM10 29h1v1h-1zM11 29h1v1h-1zM12 29h1v1h-1zM17 29h1v1h-1zM18 29h1v1h-1zM20 29h1v1h-1zM21 29h1v1h-1zM22 29h1v1h-1zM23 29h1v1h-1zM25 29h1v1h-1zM26 29h1v1h-1zM30 29h1v1h-1zM31 29h1v1h-1zM32 29h1v1h-1zM33 29h1v1h-1zM34 29h1v1h-1zM2 30h1v1h-1zM4 30h1v1h-1zM5 30h1v1h-1zM6 30h1v1h-1zM8 30h1v1h-1zM10 30h1v1h-1zM11 30h1v1h-1zM16 30h1v1h-1zM17 30h1v1h-1zM19 30h1v1h-1zM21 30h1v1h-1zM22 30h1v1h-1zM26 30h1v1h-1zM27 30h1v1h-1zM28 30h1v1h-1zM29 30h1v1h-1zM30 30h1v1h-1zM31 30h1v1h-1zM33 30h1v1h-1zM34 30h1v1h-1zM2 31h1v1h-1zM4 31h1v1h-1zM5 31h1v1h-1zM6 31h1v1h-1zM8 31h1v1h-1zM10 31h1v1h-1zM11 31h1v1h-1zM12 31h1v1h-1zM16 31h1v1h-1zM18 31h1v1h-1zM19 31h1v1h-1zM20 31h1v1h-1zM21 31h1v1h-1zM22 31h1v1h-1zM24 31h1v1h-1zM26 31h1v1h-1zM27 31h1v1h-1zM30 31h1v1h-1zM31 31h1v1h-1zM33 31h1v1h-1zM34 31h1v1h-1zM2 32h1v1h-1zM4 32h1v1h-1zM5 32h1v1h-1zM6 32h1v1h-1zM8 32h1v1h-1zM10 32h1v1h-1zM12 32h1v1h-1zM13 32h1v1h-1zM15 32h1v1h-1zM16 32h1v1h-1zM17 32h1v1h-1zM18 32h1v1h-1zM20 32h1v1h-1zM22 32h1v1h-1zM23 32h1v1h-1zM25 32h1v1h-1zM28 32h1v1h-1zM29 32h1v1h-1zM31 32h1v1h-1zM2 33h1v1h-1zM8 33h1v1h-1zM12 33h1v1h-1zM13 33h1v1h-1zM16 33h1v1h-1zM20 33h1v1h-1zM21 33h1v1h-1zM22 33h1v1h-1zM23 33h1v1h-1zM24 33h1v1h-1zM25 33h1v1h-1zM27 33h1v1h-1zM30 33h1v1h-1zM31 33h1v1h-1zM32 33h1v1h-1zM2 34h1v1h-1zM3 34h1v1h-1zM4 34h1v1h-1zM5 34h1v1h-1zM6 34h1v1h-1zM7 34h1v1h-1zM8 34h1v1h-1zM10 34h1v1h-1zM11 34h1v1h-1zM12 34h1v1h-1zM15 34h1v1h-1zM16 34h1v1h-1zM18 34h1v1h-1zM19 34h1v1h-1zM21 34h1v1h-1zM24 34h1v1h-1zM25 34h1v1h-1zM26 34h1v1h-1zM27 34h1v1h-1zM29 34h1v1h-1zM33 34h1v1h-1z"/></svg><div class="info"><b>Apne phone se QR code scan kijiye</b><br>1 minute ka form hai, CV ki photo bhi laga sakte hain.<br>Walk-in interview ka samay: subah 11 se shaam 5 baje tak</div></div>
+<button class="cta" data-ch="job">Interview ke liye aaya / aayi hoon</button><button class="cta line" data-go="home" style="margin-top:14px">Form phone par bhar lenge, dhanyavaad</button></div><div class="foot"><button class="lnk" data-go="back2">Peeche</button><span></span></div></div>
+
+<div class="scr" id="s8"><div class="side"><div class="brand"><i>PT</i>Planet Toyota</div><h2 id="hi8">Dhanyavaad</h2><p>Kripya baithiye.<br>Kindly have a seat.</p></div><div class="main"><div class="mid" id="out" aria-live="polite"></div></div><div class="foot"><span></span><button class="lnk" data-go="home">Theek hai</button></div></div>
+
+<div class="scr" id="sp"><div class="side"><div class="brand"><i>PT</i>Planet Toyota</div><h2>Reception tablet setup</h2><p>Only for the owner or the General Manager.</p></div>
+<div class="main"><form id="pairForm" autocomplete="off"><div class="h3">Enter the setup code</div><div class="lead">Enquiries app, Register, Reception tablet, Make a setup code</div><label for="pc">8-digit code</label><input id="pc" inputmode="numeric" maxlength="9" autocomplete="off"><button class="cta" id="pairGo">Set up this tablet</button><div class="err" id="pairErr"></div></form></div></div>
+<div class="scr" id="sx"><div class="main" style="left:0;text-align:center;align-items:center"><div class="mid" style="align-items:center"><div class="big">Kripya reception par hamari team se miliye</div><div class="lead" id="sxT">Kindly meet our team at the reception.</div></div></div></div>
+<i id="net"></i>
+</div>
+<div id="turn">Kripya tablet ko aada (horizontal) rakhiye.<br>Kindly turn the tablet sideways.</div>
+<script>
+(() => {
+'use strict';
+const API = 'https://script.google.com/macros/s/AKfycbzXfD9Cc88ABMVRNXUP71AwsPGGTbUgVxCUOuYq7eyvQ6ZwwSjC4J9sd-V8XvT8WRnB8A/exec', $ = id => document.getElementById(id), stage = $('stage');
+const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LS = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} } };
+let KEY = LS.get('ptk'), cur = null, num = '', scr = '', idle = 0, PEOPLE = [], waiting = 0, loaded = Date.now(), busy = false;
+// the design is 1280 wide; the height follows the screen, so nothing is cut on any tablet
+function fit(){ const w = innerWidth, h = innerHeight; if (document.activeElement && /INPUT/.test(document.activeElement.tagName) && h < w * .5) return; let k = w / 1280, H = h / k, W = 1280; if (H < 800) { k = h / 800; H = 800; W = w / k; } stage.style.width = W + 'px'; stage.style.height = H + 'px'; stage.style.transform = 'scale(' + k + ')'; }
+addEventListener('resize', fit); fit();
+async function api(b, ms){
+  const c = new AbortController(), t = setTimeout(() => c.abort(), ms || 20000);
+  try { const r = await fetch(API + '?kiosk=1', { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ k: KEY }, b)), signal: c.signal }); const j = await r.json(); $('net').style.display = 'none';
+    if (j.code === 'pair' && b.a !== 'pair') { KEY = null; LS.set('ptk', null); show('sp'); } if (j.code === 'off') show('sx'); return j; }
+  catch (e) { $('net').style.display = 'block'; return { ok: false, net: 1 }; } finally { clearTimeout(t); }
+}
+const I = d => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>';
+const TILES = [
+ ['car', 'Nayi gaadi dekhni hai', 'New car, test drive, exchange', I('<path d="M4 16v-3.5l2-5A2 2 0 0 1 8 6h8a2 2 0 0 1 2 1.5l2 5V16M3 16h18M5 16v2.5M19 16v2.5M5.5 11.5h13"/><circle cx="7.5" cy="13.8" r=".6"/><circle cx="16.5" cy="13.8" r=".6"/>'), 1],
+ ['book', 'Meri booking ya delivery', 'My booking, documents, delivery', I('<path d="M6 3h9l4 4v14H6zM14.5 3v4.5H19M9 13l2.2 2.2L15.5 11"/>')],
+ ['svcp', 'Service ya repair', 'सर्विस, वर्कशॉप', I('<path d="M14.5 6.5a4 4 0 0 0-5.3 5.2L3.5 17.4l3 3 5.7-5.7a4 4 0 0 0 5.2-5.3l-2.6 2.6-2.4-.5-.5-2.4z"/>')],
+ ['ins', 'Insurance ya warranty', 'Renewal, extended warranty', I('<path d="M12 3l7.5 3v5.5c0 4.5-3.2 7.8-7.5 9.5-4.3-1.7-7.5-5-7.5-9.5V6zM8.8 12l2.2 2.2 4.2-4.4"/>')],
+ ['acc', 'Accessories, T-Gloss', 'Fitments, coating, PPF', I('<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/>')],
+ ['meet', 'Kisi se milna hai', 'Meet someone, bank, vendor', I('<circle cx="9" cy="8" r="3.2"/><path d="M3 20c.4-3.6 2.8-5.5 6-5.5s5.600 1.900 6 5.500M16 5.200a3 3 0 0 1 0 5.700M17.500 14.800c2.100.6 3.300 2.300 3.500 5.200"/>')],
+ ['jobp', 'Job ya interview', 'नौकरी, इंटरव्यू', I('<rect x="3" y="8" width="18" height="12" rx="2"/><path d="M9 8V5.500A1.500 1.500 0 0 1 10.500 4h3A1.500 1.500 0 0 1 15 5.500V8M3 13h18"/>')],
+ ['oth', 'Kuch aur', 'Something else', I('<path d="M4 5h16v11H9l-5 4z"/><path d="M8.500 10.500h.01M12 10.500h.01M15.500 10.500h.01"/>')]];
+$('tiles').innerHTML = TILES.map(t => `<button class="t${t[4] ? ' hot' : ''}" data-t="${t[0]}">${t[3]}<span><b>${t[1]}</b><small>${t[2]}</small></span></button>`).join('');
+$('models').innerHTML = [['Glanza','Hatchback'],['Urban Cruiser Taisor','Compact SUV'],['Urban Cruiser Hyryder','SUV'],['Rumion','7 seater'],['Innova Crysta','7, 8 seater'],['Innova Hycross','7, 8 seater'],['Fortuner','SUV'],['Urban Cruiser Ebella','Electric SUV'],['Hilux','Pick-up'],['Camry','Sedan'],['Vellfire','Luxury'],['Land Cruiser','SUV']].map(m => `<button class="m" aria-pressed="false" data-m="${m[0]}">${m[0].replace('Urban Cruiser ', '')}<small>${m[1]}</small></button>`).join('');
+const ini = n => String(n).split(/\s+/).map(w => w[0] || '').join('').slice(0, 2).toUpperCase();
+function drawNum(){ $('num').innerHTML = num ? esc(num.slice(0, 5)) + (num.length > 5 ? ' ' + esc(num.slice(5)) : '') + '<span>' + (num.length <= 5 ? 'x'.repeat(5 - num.length) + ' xxxxx' : 'x'.repeat(10 - num.length)) + '</span>' : '<span>98xxx xxxxx</span>'; $('pad').querySelector('.go').disabled = num.length !== 10; }
+function show(id){
+  scr = id; document.querySelectorAll('.scr').forEach(s => s.classList.toggle('on', s.id === id)); clearTimeout(idle);
+  if (document.activeElement) document.activeElement.blur();
+  if (!['s0', 'sp', 'sx', 's8'].includes(id)) idle = setTimeout(home, 60000);
+}
+function poke(){ if (!['s0', 'sp', 'sx', 's8'].includes(scr)) { clearTimeout(idle); idle = setTimeout(home, 60000); } }
+addEventListener('pointerdown', poke); addEventListener('input', poke);
+function home(){   // everything the visitor typed is cleared
+  cur = null; num = ''; busy = false; ['nm', 'co'].forEach(i => $(i).value = ''); $('numErr').textContent = $('nameErr').textContent = ''; $('hi2').textContent = $('hi8').textContent = ''; $('out').innerHTML = '';
+  document.querySelectorAll('.m.on').forEach(m => { m.classList.remove('on'); m.setAttribute('aria-pressed', 'false'); }); drawNum(); show(KEY ? 's0' : 'sp');
+  if (KEY && Date.now() - loaded > 6 * 36e5 && navigator.onLine) location.reload();   // picks up a newer page while nobody is using it
+}
+const start = () => { cur = { id: '', mob: '', first: '', known: false, ch: '', models: [], meet: '' }; };
+$('s0').onclick = () => { start(); num = ''; drawNum(); show('s1'); wake(); };
+$('pad').onclick = e => { const b = e.target.closest('button'); if (!b || busy) return; $('numErr').textContent = '';
+  if (b.dataset.k === 'del') num = num.slice(0, -1); else if (b.dataset.k === 'go') return look(); else if (num.length < 10) num += b.textContent; drawNum(); };
+async function look(){
+  if (!/^[6-9]\d{9}$/.test(num)) { $('numErr').textContent = 'Kripya sahi 10 ank ka mobile number likhiye.'; return; }
+  busy = true; const go = $('pad').querySelector('.go'), mine = cur; go.textContent = 'Ek second...'; cur.mob = num;
+  const r = await api({ a: 'look', mob: num }, 7000); go.textContent = 'आगे, Next'; busy = false; if (cur !== mine || scr !== 's1') return;   // slow or no internet: carry on as a new visitor
+  if (r.ok && r.known) { cur.known = true; cur.first = r.first || ''; } hello();
+}
+function hello(){
+  $('hi2').innerHTML = 'नमस्ते' + (cur.first ? '<br>' + esc(cur.first) + ' ji' : ''); $('sub2').innerHTML = cur.known ? 'Aapka phir se swagat hai.<br>Welcome back.' : 'Aapka swagat hai.<br>You are most welcome.';
+  $('notme').style.display = cur.first ? '' : 'none'; $('notme').textContent = 'Main ' + cur.first + ' ji nahi hoon'; show('s2');
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || !cur && !b.dataset.go) return; const g = b.dataset.go;
+  if (g === 'home') return home(); if (g === 'skip') { cur.mob = ''; return hello(); } if (g === 'back2') return hello();
+  if (g === 'notme') { cur.first = ''; cur.known = false; cur.other = true; return hello(); }
+  if (b.dataset.t) { const t = b.dataset.t; if (t === 'car') return show('s3'); if (t === 'svcp') return show('s6'); if (t === 'jobp') return show('s7'); if (t === 'meet') return people(); return pick(t); }
+  if (b.dataset.ch) return pick(b.dataset.ch);
+  if (b.dataset.m) { b.classList.toggle('on'); b.setAttribute('aria-pressed', b.classList.contains('on')); return; }
+  if (b.id === 'carGo') { cur.models = [...document.querySelectorAll('.m.on')].map(m => m.dataset.m).slice(0, 5); return pick('car'); }
+  if (b.dataset.p) { cur.meet = b.dataset.p; return pick('meet'); }
+});
+function people(){ $('people').innerHTML = (PEOPLE.length ? PEOPLE : [{ n: 'Management', r: 'GM / Owner' }]).map(p => `<button class="p" data-p="${esc(p.n)}"><i>${esc(ini(p.n))}</i><span><b>${esc(p.n)}</b><small>${esc(p.r)}</small></span></button>`).join(''); show('s4'); }
+function pick(ch){
+  cur.ch = ch; const quiet = ch === 'svcinfo';
+  if (cur.name || (cur.known && !cur.other && cur.first) || (quiet && !cur.mob)) return quiet && !cur.mob ? home() : send();
+  if (quiet) return send();
+  $('coBox').style.display = ch === 'meet' || ch === 'oth' ? '' : 'none'; show('s5'); setTimeout(() => $('nm').focus(), 60);
+}
+$('nameForm').onsubmit = e => { e.preventDefault(); const n = $('nm').value.replace(/[<>=]/g, '').replace(/\s+/g, ' ').trim(); if (n.length < 2) { $('nameErr').textContent = 'Kripya apna naam likhiye.'; return; } cur.name = n; cur.co = $('co').value.trim(); send(); };
+const uid = () => (self.crypto && crypto.randomUUID) ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2);
+let sending = false, left = 0, leftT = 0;
+async function send(){
+  if (sending) return; sending = true; const me = cur, first = (me.name || '').split(' ')[0] || me.first;
+  const v = { a: 'visit', id: uid(), mob: me.mob, name: me.name || '', ch: me.ch, models: me.models, meet: me.meet, co: me.co || '' };
+  $('hi8').innerHTML = 'Dhanyavaad' + (first ? ',<br>' + esc(first) + ' ji' : ''); $('out').innerHTML = '<div class="spin"></div><div class="big">Ek pal dijiye</div><div class="lead">Hum aapki jaankari hamari team tak pahuncha rahe hain.<br>We are informing our team.</div>'; show('s8');
+  let r = await api(v, 25000); if (r.net) r = await api(v, 20000);
+  sending = false; if (!r.ok && r.code) return; if (r.net) later(v);
+  if (cur !== me) return; const quiet = me.ch === 'svcinfo';
+  $('out').innerHTML = quiet ? '<div class="big">Workshop par aapka swagat hai</div><div class="lead">Surana, Rewari Road, Narnaul. Kisi bhi sahayata ke liye: 70566 62521</div>'
+    : r.ok && r.told ? `<div class="so"><div class="av">${esc(ini(r.who))}</div><div><b>${esc(r.who)}</b><span>${r.role === 'service' ? 'ji ko suchit kar diya gaya hai. Woh aapko call karenge.<br>Our service advisor has been informed and will call you.' : 'ji ki team ko aapke aane ki soochna de di gayi hai.<br>The team has been informed that you are here.'}</span></div></div>` + tea
+    : r.ok && r.desk ? '<div class="big">Hamari reception team aapki sahayata karegi</div><div class="lead">Unhe aapke aane ki soochna de di gayi hai.<br>Our reception team has been informed.</div>' + tea
+    : '<div class="big">Kripya reception par hamari team se miliye</div><div class="lead">Woh abhi aapki sahayata karenge.<br>Kindly meet our team at the reception. They will assist you now.</div>';
+  if (r.ok) waiting++; clearInterval(leftT); left = 25; leftT = setInterval(() => { if (scr !== 's8') return clearInterval(leftT); if (--left <= 0) { clearInterval(leftT); home(); } }, 1000);
+}
+const tea = '<div class="tea">Chai, coffee aur paani lounge mein uplabdh hai. Kripya aaraam se baithiye.<br>Tea, coffee and water are available at the lounge.</div>';
+// no internet: the visit is kept on the tablet and sent when the internet is back (then without an alert, if it is late)
+const Q = () => { try { return JSON.parse(LS.get('ptq') || '[]'); } catch (e) { return []; } };
+function later(v){ LS.set('ptq', JSON.stringify(Q().concat([{ at: Date.now(), v }]).slice(-30))); }
+let flushing = false;
+async function flush(){ if (flushing || sending || !KEY) return; flushing = true;
+  try { let q = Q(); while (q.length) { const x = q[0], ago = Math.round((Date.now() - x.at) / 6e4); if (ago < 720) { const r = await api(Object.assign({}, x.v, { ago }), 25000); if (r.net || r.code) break; } q = Q().filter(y => y.v.id !== x.v.id); LS.set('ptq', q.length ? JSON.stringify(q) : null); } } finally { flushing = false; } }
+let last = 0;
+async function ping(force){ if (!KEY || (!force && Date.now() - last < (waiting ? 55e3 : 29e4))) return; last = Date.now(); const r = await api({ a: 'ping' }, 25000); if (r.ok) { PEOPLE = r.people || PEOPLE; waiting = r.waiting || 0; if (scr === 'sx') home(); flush(); } }
+setInterval(ping, 15000); addEventListener('online', () => ping(true)); document.addEventListener('visibilitychange', () => { if (!document.hidden) { wake(); ping(); } });
+$('pairForm').onsubmit = async e => { e.preventDefault(); $('pairErr').textContent = ''; $('pairGo').disabled = true; const r = await api({ a: 'pair', code: $('pc').value, name: /iPad|Macintosh/.test(navigator.userAgent) ? 'iPad' : 'Tablet' }); $('pairGo').disabled = false;
+  if (!r.ok) { $('pairErr').textContent = r.net ? 'No internet. Kindly check and try again.' : r.error || 'Kindly try again'; return; } KEY = r.k; LS.set('ptk', KEY); $('pc').value = ''; home(); ping(true); };
+let lock = null; async function wake(){ try { if ('wakeLock' in navigator && !lock) { lock = await navigator.wakeLock.request('screen'); lock.addEventListener('release', () => lock = null); } } catch (e) {} }
+document.addEventListener('contextmenu', e => e.preventDefault()); document.addEventListener('gesturestart', e => e.preventDefault());
+const tick = () => $('clk').textContent = new Date().toLocaleString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' }); tick(); setInterval(tick, 20000);
+drawNum(); show(KEY ? 's0' : 'sp'); ping(true);
+})();
+</script>
+</body>
+</html>
