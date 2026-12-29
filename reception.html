@@ -100,12 +100,19 @@ input.pc{width:100%;height:96px;border-radius:20px;border:3px solid var(--line);
 #helpO{position:absolute;inset:0;background:rgba(14,16,20,.62);display:none;place-items:center;z-index:9}#helpO.on{display:grid}#helpO>div{background:#fff;border-radius:34px;padding:48px 56px 44px;width:760px;text-align:center}#helpO .btn{width:100%;margin-top:28px}
 .pet{position:absolute;top:-40px;width:22px;height:16px;border-radius:70% 0 70% 30%;pointer-events:none;z-index:4;opacity:0}@media (prefers-reduced-motion:no-preference){.pet{animation:pet var(--t) var(--w) ease-in 1 both}}@keyframes pet{0%{opacity:0;transform:none}8%{opacity:1}85%{opacity:1}to{opacity:0;transform:translate(var(--x),1000px) rotate(620deg)}}
 
+/* 29 Dec 2026: nothing over the car */
+.hello{grid-template-columns:1fr auto auto;gap:34px;padding:26px 48px 30px}.hello h1{font-size:50px;white-space:nowrap}.hello p{font-size:21px;white-space:nowrap}.go2{gap:14px}.go2 button{width:196px;height:120px;padding:19px 24px 10px}.go2 b{font-size:33px}
+.own{position:static;padding:0;gap:12px;background:none;border-radius:0}.own svg{width:124px;height:124px;margin:-4px 0}.own b{font-size:20px;line-height:1.25}.own small{font-size:17px;line-height:1.25}
+.show .cap{right:48px;bottom:24px;background:none;padding:0;font-size:23px;text-shadow:0 1px 3px rgba(0,0,0,.55),0 0 18px rgba(0,0,0,.6)}
+.show::after{content:"";position:absolute;inset:0 0 auto;height:270px;background:linear-gradient(rgba(10,13,18,.72),rgba(10,13,18,.5) 45%,rgba(10,13,18,0));pointer-events:none}.plate,.clk,.h0,.show .cap{z-index:1}
+.plate{background:none;color:#fff;padding:0;font-size:27px;top:40px}.clk{background:none;color:#fff;padding:0;height:auto;top:34px}.clk b{font-size:84px}.clk span{font-size:26px;margin-top:0}.h0{top:92px;background:none;color:#fff;padding:0;height:56px;padding-right:24px;font-size:21px}.h0 svg{color:#fff}
+
 </style>
 </head>
 <body>
 <div id="stage">
-<div class="scr" id="s0"><div class="show" id="show"><span class="plate"><span class="mark"></span>Planet Toyota, Narnaul</span><span class="cap" id="cap"></span><div class="clk" id="clk"><b id="clkT"></b><span id="clkD"></span></div><button class="h0" id="h0"></button><div class="own" id="own"><span id="ownQ"></span><div><b lang="hi">अपने फ़ोन से भी चेक-इन कर सकते हैं</b><small>Scan to check in from your own phone</small></div></div></div>
-<div class="hello"><div><h1 lang="hi" id="greet"></h1><p id="greet2"></p></div><div class="go2"><button data-lang="hi"><b lang="hi">हिन्दी</b><small lang="hi">यहाँ छुएँ</small></button><button data-lang="en"><b>English</b><small>Touch here</small></button></div></div></div>
+<div class="scr" id="s0"><div class="show" id="show"><span class="plate"><span class="mark"></span>Planet Toyota, Narnaul</span><span class="cap" id="cap"></span><div class="clk" id="clk"><b id="clkT"></b><span id="clkD"></span></div><button class="h0" id="h0"></button></div>
+<div class="hello"><div><h1 lang="hi" id="greet"></h1><p id="greet2"></p></div><div class="own" id="own"><span id="ownQ"></span><div><b lang="hi">फ़ोन से<br>चेक-इन</b><small>Scan to<br>check in</small></div></div><div class="go2"><button data-lang="hi"><b lang="hi">हिन्दी</b><small lang="hi">यहाँ छुएँ</small></button><button data-lang="en"><b>English</b><small>Touch here</small></button></div></div></div>
 <div class="scr" id="s1"></div><div class="scr" id="s2"></div><div class="scr" id="s3"></div><div class="scr" id="s4"></div><div class="scr" id="s5"></div><div class="scr" id="s6"></div><div class="scr" id="s7"></div><div class="scr" id="s8"></div><div class="scr" id="s9"></div>
 <div class="scr" id="sp"><div class="body" style="padding-top:90px;max-width:760px"><h1>Set up this tablet</h1><p class="lead">Only for the owner or the General Manager. In the Enquiries app open Register, Reception tablet, and make a setup code.</p><form id="pairForm" autocomplete="off"><input class="pc" id="pc" inputmode="numeric" maxlength="9" autocomplete="off" aria-label="8-digit code" placeholder="8-digit code"><button class="btn" id="pairGo" style="width:100%">Set up</button><p class="note bad" id="pairErr"></p></form></div></div>
 <div class="scr" id="sx"><div class="body mid" style="text-align:center"><h1 lang="hi">कृपया रिसेप्शन पर हमारी टीम से मिलें</h1><p class="lead">Kindly meet our team at the reception</p></div></div>
