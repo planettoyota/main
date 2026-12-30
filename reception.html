@@ -96,7 +96,7 @@ input.pc{width:100%;height:96px;border-radius:20px;border:3px solid var(--line);
 .nmh{display:flex;justify-content:space-between;align-items:center;gap:30px}
 .kb.hi{grid-template-rows:repeat(5,minmax(0,1fr));gap:8px;max-height:460px;padding-top:14px}.kb.hi div{gap:8px}.kb.hi button{flex:1 1 0;font-size:30px}.kb.hi .w{flex:0 0 150px;font-size:21px}.kb.hi .sp{flex:1 1 auto}.kb.hi .ok{flex:0 0 330px;font-size:27px}
 .fld small em{font-style:normal;color:var(--ink);font-weight:700;margin-left:8px}
-.who.come{background:#E4F3EA}.who.come .av{background:var(--ok)}
+.face{width:168px;height:168px;border-radius:34px;object-fit:cover;flex:none;background:#DDE1E6}.who:has(.face){padding:20px 28px 20px 20px;gap:28px}.who .po{color:var(--ink)!important;font-weight:600}.who.come{background:#E4F3EA}.who.come .av{background:var(--ok)}
 #helpO{position:absolute;inset:0;background:rgba(14,16,20,.62);display:none;place-items:center;z-index:9}#helpO.on{display:grid}#helpO>div{background:#fff;border-radius:34px;padding:48px 56px 44px;width:760px;text-align:center}#helpO .btn{width:100%;margin-top:28px}
 .pet{position:absolute;top:-40px;width:22px;height:16px;border-radius:70% 0 70% 30%;pointer-events:none;z-index:4;opacity:0}@media (prefers-reduced-motion:no-preference){.pet{animation:pet var(--t) var(--w) ease-in 1 both}}@keyframes pet{0%{opacity:0;transform:none}8%{opacity:1}85%{opacity:1}to{opacity:0;transform:translate(var(--x),1000px) rotate(620deg)}}
 
@@ -142,7 +142,7 @@ const T = {
   name:'May we know your good name?', nameF:'Your name', coF:'Company (if any)', space:'space',
   tell:'Informing our team', tellP:'This takes a few seconds.',
   ty:n => n ? `Thank you, ${n} ji` : 'Thank you', seat:'Kindly have a seat.', tea:' Tea, coffee and water are available in the lounge.', seatS:'You may also visit our workshop at Surana, Rewari Road, Monday to Saturday, 9 AM to 3 PM.',
-  sales:'has been informed that you are here.', service:'has been informed and will call you shortly.', other:'has been informed that you are here.', team:w => `${w}'s team`, desk:'Our reception team', deskP:'has been informed and will assist you.', meetD:'Kindly meet our team at the reception', meetDP:'They will be glad to assist you right away.',
+  sales:'will attend to you shortly.', posts:p => p, service:'has been informed and will call you shortly.', other:'has been informed that you are here.', desk:'Our reception team', deskP:'has been informed and will assist you.', meetD:'Kindly meet our team at the reception', meetDP:'They will be glad to assist you right away.',
   aid:'Help', say:'Listen', hpT:'Our team has been informed', hpP:'Someone will be with you shortly.', hpF:'Kindly meet our team at the reception', hpFP:'They will be glad to assist you.', hpW:'Informing our team', ok:'Continue',
   mine:'Your number', chg:'Change', kbT:'हिन्दी', inEn:'', come:'is coming to you now.', here:'is with you now.',
   dayT:n => n ? `Congratulations, ${n} ji` : 'Congratulations', dayP:'Today is your delivery day. We are delighted to be a part of it.',
@@ -158,7 +158,7 @@ const T = {
   name:'आपका शुभ नाम?', nameF:'आपका नाम', coF:'कंपनी (यदि हो)', space:'स्पेस',
   tell:'हमारी टीम को सूचना दे रहे हैं', tellP:'इसमें कुछ ही सेकंड लगेंगे।',
   ty:n => n ? `धन्यवाद, ${n} जी` : 'धन्यवाद', seat:'कृपया आराम से बैठें।', tea:' लाउंज में चाय, कॉफ़ी और पानी उपलब्ध है।', seatS:'आप हमारे वर्कशॉप भी आ सकते हैं: सुराना, रेवाड़ी रोड, सोमवार से शनिवार, सुबह 9 से दोपहर 3 बजे।',
-  sales:'को आपके आने की सूचना दे दी गई है।', service:'को सूचना दे दी गई है। वे आपको जल्द कॉल करेंगे।', other:'को आपके आने की सूचना दे दी गई है।', team:w => `${w} जी की टीम`, desk:'हमारी रिसेप्शन टीम', deskP:'को सूचना दे दी गई है। वे आपकी सहायता करेंगे।', meetD:'कृपया रिसेप्शन पर हमारी टीम से मिलें', meetDP:'वे अभी आपकी सहायता करेंगे।',
+  sales:'को आपके आने की सूचना दे दी गई है। जल्द ही आपसे भेंट होगी।', posts:p => ({ 'team leader':'टीम लीडर', 'sales officer':'सेल्स ऑफिसर', 'sales manager':'सेल्स मैनेजर', 'service advisor':'सर्विस एडवाइज़र' })[String(p).toLowerCase()] || p, service:'को सूचना दे दी गई है। वे आपको जल्द कॉल करेंगे।', other:'को आपके आने की सूचना दे दी गई है।', desk:'हमारी रिसेप्शन टीम', deskP:'को सूचना दे दी गई है। वे आपकी सहायता करेंगे।', meetD:'कृपया रिसेप्शन पर हमारी टीम से मिलें', meetDP:'वे अभी आपकी सहायता करेंगे।',
   aid:'सहायता', say:'सुनें', hpT:'हमारी टीम को सूचना दे दी गई है', hpP:'कोई अभी आपके पास आ रहे हैं।', hpF:'कृपया रिसेप्शन पर हमारी टीम से मिलें', hpFP:'वे अभी आपकी सहायता करेंगे।', hpW:'हमारी टीम को सूचना दे रहे हैं', ok:'आगे बढ़ें',
   mine:'आपका नंबर', chg:'बदलें', kbT:'English', inEn:'अंग्रेज़ी में', come:'आपके पास आ रहे हैं।', here:'आपके साथ हैं।',
   dayT:n => n ? `बधाई हो, ${n} जी` : 'बधाई हो', dayP:'आज आपकी नई टोयोटा की डिलीवरी का दिन है। इस ख़ुशी में शामिल होकर हमें बहुत अच्छा लग रहा है।',
@@ -265,9 +265,9 @@ async function send(){
   let r = await api(v, 25000); if (r.net) r = await api(v, 20000);
   sending = false; me.lastId = r.id; if (!r.ok && (r.code === 'pair' || r.code === 'off')) return; if (r.net) later(v); if (cur !== me) return; if (r.ok) { waiting++; if (!me.main && r.id) me.main = { id: r.id, kid: r.kid }; } me.sent = true; if (!me.name && !me.sure) me.sure = true;
   let st = {}; const day = r.ok && r.day ? ((CARS.find(c => String(r.model || '').toLowerCase().includes(c[1].toLowerCase())) || [])[0] || '') .replace(/.$/, '$&-w') || 'showroom' : '';
-  finish = () => { const w = t(), told = r.ok && (r.told || r.desk), card = r.ok && r.told ? [ini(r.who), r.role === 'sales' ? w.team(r.who) : r.who, r.role === 'sales' ? w.sales : r.role === 'service' ? w.service : w.other] : r.ok && r.desk ? ['PT', w.desk, w.deskP] : null;
-    const near = st.come && me.ch !== 'svc' ? [ini(st.come), st.come, st.met ? w.here : w.come] : null, c = near || card, seat = me.ch === 'svc' ? w.seatS : w.seat + (TEA ? w.tea : '');
-    last8(`<div class="hd">${told && !day ? `<span class="big-ok">${IC.tick}</span>` : ''}<h1>${esc(day ? w.dayT(first) : w.ty(first))}</h1></div>${day ? `<p class="lead" style="color:var(--ink)">${w.dayP}</p>` : ''}${told ? `<p class="lead">${seat}</p>` : ''}${me.cars.length ? `<p class="sum">${esc(names())}</p>` : ''}`, c ? `<div class="who${near ? ' come' : ''}"><span class="av">${esc(c[0])}</span><div><b>${esc(c[1])}</b><span>${c[2]}</span></div></div>` : `<div class="who"><div><b>${w.meetD}</b><span>${w.meetDP}</span></div></div>`, day); };
+  finish = () => { const w = t(), told = r.ok && (r.told || r.desk), card = r.ok && r.told ? [ini(r.who), r.who, r.role === 'sales' ? w.sales : r.role === 'service' ? w.service : w.other, r.post, r.pic] : r.ok && r.desk ? ['PT', w.desk, w.deskP] : null;
+    const near = st.come && me.ch !== 'svc' ? [ini(st.come), st.come, st.met ? w.here : w.come, st.come === r.who ? r.post : st.post, st.come === r.who ? r.pic : st.pic] : null, c = near || card, seat = me.ch === 'svc' ? w.seatS : w.seat + (TEA ? w.tea : '');
+    last8(`<div class="hd">${told && !day ? `<span class="big-ok">${IC.tick}</span>` : ''}<h1>${esc(day ? w.dayT(first) : w.ty(first))}</h1></div>${day ? `<p class="lead" style="color:var(--ink)">${w.dayP}</p>` : ''}${told ? `<p class="lead">${seat}</p>` : ''}${me.cars.length ? `<p class="sum">${esc(names())}</p>` : ''}`, c ? `<div class="who${near ? ' come' : ''}">${/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(c[4] || '') ? `<img class="face" alt="" src="${c[4]}">` : `<span class="av">${esc(c[0])}</span>`}<div><b>${esc(c[1])}</b>${c[3] ? `<span class="po">${esc(w.posts(c[3]))}</span>` : ''}<span>${c[2]}</span></div></div>` : `<div class="who"><div><b>${w.meetD}</b><span>${w.meetDP}</span></div></div>`, day); };
   finish(); if (day) petals(); count(r.ok && r.told ? 45 : 30);
   if (r.ok && r.told && r.id && me.ch !== 'svc') watch(me, r, x => { st = x; const tr = scr; finish(); if (tr === 's8') count(20); });
 }
