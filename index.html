@@ -355,6 +355,7 @@ table.ax{border-collapse:separate;border-spacing:0;font-size:13px;min-width:100%
 
 <script>
 /* ───────── CONNECT: paste your Apps Script web-app URL (ends with /exec) ───────── */
+const ATT_API = 'https://script.google.com/macros/s/AKfycbzXfD9Cc88ABMVRNXUP71AwsPGGTbUgVxCUOuYq7eyvQ6ZwwSjC4J9sd-V8XvT8WRnB8A/exec';   // Attendance app
 const API_URL = 'https://script.google.com/macros/s/AKfycbx7oZwM7M5Tr0Vwcpl4YledoVdP0NEE5yBFY35lUAjCOeiWEe2gqPkHAW4km8_5K-rh/exec';
 /* ─────────────────────────────────────────────────────────────────────────────── */
 
@@ -739,10 +740,14 @@ function renderStaff(){
       <span class="pills">
         <span class="pill">${n} app${n === 1 ? '' : 's'}</span>
         ${u.isAdmin ? '<span class="pill ok">Admin</span>' : ''}
+        ${u.offWhy === 'Resigned' ? `<span class="pill off">${u.active ? 'Leaving' : 'Resigned'}</span>` : !u.active && u.offWhy ? '<span class="pill warn">Temporary</span>' : ''}
         ${u.locked ? '<span class="pill off">Locked</span>' : u.mustChange && u.active ? '<span class="pill warn">Not logged in yet</span>' : ''}
       </span></button>`;
   }).join('') || `<div class="none">${t ? 'No match.' : flt === 'active' ? 'No staff yet. Tap + Add.' : 'No inactive staff.'}</div>`) + '</div>';
 }
+// Temporary or Resigned, with the date (30 Dec 2026)
+const offDay = d => d ? d.split('-').reverse().join('-') : '';
+function offText(u){ return u.offWhy === 'Resigned' ? (u.active ? 'Resigned. The login ends by itself after ' + offDay(u.offAt) : 'Resigned, last working day ' + offDay(u.offAt)) : !u.active && u.offWhy ? 'Temporarily inactive since ' + offDay(u.offAt) : ''; }
 function userSheet(u){
   const isNew = !u; u = u || { empId:'', name:'', mobile:'', email:'', designation:'', isAdmin:false, active:true, access:{} };
   const me = !isNew && u.empId === S.user.empId;
@@ -766,8 +771,9 @@ function userSheet(u){
     <button class="btn primary" data-act="saveUser" data-id="${esc(u.empId)}" data-new="${isNew ? 1 : ''}">${isNew ? 'Create login' : 'Save'}</button>
     ${isNew || me ? '' : `<div class="rowbtns">
       <button class="btn" data-act="resetPwd" data-id="${esc(u.empId)}">Reset password</button>
-      <button class="btn ${u.active ? 'danger' : ''}" data-act="setActive" data-id="${esc(u.empId)}" data-on="${u.active ? '' : 1}">${u.active ? 'Deactivate' : 'Activate'}</button>
+      <button class="btn ${u.active ? 'danger' : ''}" data-act="${u.active ? 'offAsk' : 'setActive'}" data-id="${esc(u.empId)}" data-on="${u.active ? '' : 1}">${u.active ? 'Make inactive' : 'Activate'}</button>
     </div>`}
+    ${!isNew && offText(u) ? `<p class="hint">${esc(offText(u))}</p>` : ''}
     ${!isNew && u.lastLogin ? `<p class="hint">Last login: ${esc(when(u.lastLogin))}</p>` : ''}`);
 }
 function appSheet(a){
@@ -931,6 +937,33 @@ const ACT = {
       const u = A.users.find(x => x.empId === el.dataset.id);
       const r = await api('resetPassword', { empId:u.empId });
       await loadAdmin(); credSheet(u, r.tempPassword, false);
+    });
+  },
+  offAsk(el){
+    const u = A.users.find(x => x.empId === el.dataset.id), t = new Date(Date.now() + 5.5 * 36e5).toISOString().slice(0, 10);
+    openSheet(`<h3>${esc(u.name)}</h3>
+      <h4>Inactive for some time</h4>
+      <p style="margin:6px 0 12px">For long leave or a similar reason. The login stops now in the portal and all apps. You can activate it again at any time, with the same password and apps.</p>
+      <button class="btn" data-act="offDo" data-id="${esc(u.empId)}" data-why="Temporary">Make inactive for some time</button>
+      <h4 style="margin-top:26px">Resigned, permanent</h4>
+      <p style="margin:6px 0 12px">The name also goes out of the Attendance list. Old work and records stay.</p>
+      <label>Last working day<input type="date" id="off-last" value="${t}"></label>
+      <label>When should the login stop?<select id="off-when"><option value="after">After the last working day</option><option value="now">Now</option></select></label>
+      <button class="btn danger" data-act="offDo" data-id="${esc(u.empId)}" data-why="Resigned">Mark as resigned</button>`);
+  },
+  offDo(el){
+    const why = el.dataset.why, u = A.users.find(x => x.empId === el.dataset.id), last = why === 'Resigned' ? $('#off-last').value : '';
+    if (why === 'Resigned' && !last){ toast('Kindly enter the last working day.'); return; }
+    if (!el.dataset.sure){ el.dataset.sure = 1; el.textContent = 'Tap again to confirm'; return; }
+    run(el, async () => {
+      const r = await api('setActive', { empId:u.empId, active:false, why, last, after: why === 'Resigned' && $('#off-when').value === 'after' });
+      let note = '';
+      if (why === 'Resigned') {   // the same person is closed in the Attendance app
+        try { const j = await (await fetch(ATT_API, { method:'POST', headers:{ 'Content-Type':'text/plain;charset=utf-8' }, body:JSON.stringify({ action:'attLeftFrom', ptk:S.token, mobile:u.mobile, name:u.name, left:last, why:'Resigned' }) })).json(); note = j.ok && j.done ? ' Attendance is also updated.' : ' Kindly mark it in the Attendance app also.'; }
+        catch (e) { note = ' Kindly mark it in the Attendance app also.'; }
+      }
+      await loadAdmin(); closeSheet();
+      toast((why === 'Resigned' ? (r.off ? 'Resigned. The login is off.' : 'Resigned. The login ends after ' + offDay(last) + '.') : 'Inactive for some time. The login is off.') + note);
     });
   },
   setActive(el){
