@@ -765,6 +765,7 @@ function userSheet(u){
     <label>Designation<input id="f-desig" value="${esc(u.designation)}" autocomplete="off" placeholder="e.g. Sales Executive"></label>
     <label>Email (for the apps' emails)<input id="f-email" type="email" inputmode="email" value="${esc(u.email || '')}" autocomplete="off" placeholder="e.g. name@planettoyota.in"></label>
     <label>Reports to (Team Leader)<select id="f-rep"><option value="">Nobody</option>${A.users.filter(x => x.active && x.empId !== u.empId).sort((a,b) => a.name.localeCompare(b.name)).map(x => `<option value="${esc(x.empId)}" ${x.empId === u.reportsTo ? 'selected' : ''}>${esc(x.name)}${x.designation ? ' · ' + esc(x.designation) : ''}</option>`).join('')}</select></label>
+    ${isNew ? `<label>Take over the work of (optional)<select id="f-take"><option value="">Nobody</option></select></label><div id="takeBox" hidden></div>` : ''}
     <label class="check"><input type="checkbox" id="f-admin" ${u.isAdmin ? 'checked' : ''} ${me ? 'disabled' : ''}> Portal admin (can manage staff and apps)</label>
     <h4>App access</h4>
     <label>Same apps as (copies another person's app access)<select id="f-copy"><option value="">Choose a person to copy from…</option>${A.users.filter(x => x.active && x.empId !== u.empId).sort((a,b) => a.name.localeCompare(b.name)).map(x => `<option value="${esc(x.empId)}">${esc(x.name)}${x.designation ? ' · ' + esc(x.designation) : ''}</option>`).join('')}</select></label>
@@ -782,7 +783,32 @@ function userSheet(u){
     </div>`}
     ${!isNew && offText(u) ? `<p class="hint">${esc(offText(u))}</p>` : ''}
     ${!isNew && u.lastLogin ? `<p class="hint">Last login: ${esc(when(u.lastLogin))}</p>` : ''}`);
+  if (isNew) takeLoad();
 }
+/* ---------- a new person takes over the work of someone (31 Dec 2026): enquiries, calling list, quotations, billing files ---------- */
+let TAKE = null;
+async function billPost(action, data){ const r = await fetch(BILLING_API, { method:'POST', headers:{ 'Content-Type':'text/plain;charset=utf-8' }, body:JSON.stringify(Object.assign({ action, ptk:S.token }, data || {})) }), j = await r.json(); if (!j.ok) throw new Error(j.error || 'Could not be done'); return j; }
+const takeCount = x => [x.enq ? x.enq + (x.enq === 1 ? ' enquiry' : ' enquiries') : '', x.pros ? x.pros + (x.pros === 1 ? ' calling contact' : ' calling contacts') : '', x.files ? x.files + (x.files === 1 ? ' billing file' : ' billing files') : ''].filter(Boolean).join(', ');
+async function takeLoad(){
+  const sel = $('#f-take'); if (!sel) return;
+  try { TAKE = (await billPost('takeInfo')).people; } catch(e){ TAKE = []; }
+  const now = $('#f-take'); if (!now) return;
+  const grp = (t, L) => L.length ? `<optgroup label="${t}">${L.map(x => `<option value="${esc(x.name)}">${esc(x.name)}: ${esc(takeCount(x))}</option>`).join('')}</optgroup>` : '';
+  now.innerHTML = '<option value="">Nobody</option>' + grp('Has left', TAKE.filter(x => x.left)) + grp('Working now', TAKE.filter(x => !x.left));
+}
+function takeBox(){
+  const box = $('#takeBox'), x = (TAKE || []).find(q => q.name === $('#f-take').value); if (!box) return; box.hidden = !x; if (!x) return;
+  const old = A.users.find(u => u.name.trim().toLowerCase() === x.name.trim().toLowerCase()), rep = $('#f-rep');
+  if (old) {   // the same apps and Team Leader as that person, if nothing is chosen yet
+    const S2 = [...document.querySelectorAll('#sheet select[data-app]')]; if (!S2.some(s => s.value)) S2.forEach(s => { s.value = old.access[s.dataset.app] || ''; s.classList.toggle('set', !!s.value); });
+    if (!rep.value && old.reportsTo && [...rep.options].some(o => o.value === old.reportsTo)) rep.value = old.reportsTo;
+    if (!$('#f-desig').value) $('#f-desig').value = old.designation || '';
+  }
+  box.innerHTML = `<p class="hint" style="margin:0 0 8px">${esc(takeCount(x))} of ${esc(x.name)}, and the open quotations</p>
+    <label class="check"><input type="radio" name="takeWhen" value="now" checked> Give from day one</label>
+    <label class="check"><input type="radio" name="takeWhen" value="later"> Give after the training. Until then the Team Leader looks after them</label>`;
+}
+document.addEventListener('change', e => { if (e.target.id === 'f-take') takeBox(); });
 function appSheet(a){
   const isNew = !a; a = a || { id:'', name:'', url:'https://planettoyota.github.io/', icon:'', roles:['Admin','User'], active:true, sort:(A.apps.length + 1) * 10 };
   openSheet(`
@@ -797,7 +823,7 @@ function appSheet(a){
     <div class="gap"></div>
     <button class="btn primary" data-act="saveApp" data-new="${isNew ? 1 : ''}">${isNew ? 'Add app' : 'Save'}</button>`);
 }
-function credSheet(u, temp, isNew){
+function credSheet(u, temp, isNew, done){
   creds = 'Planet Toyota Staff Portal\n' + portalLink() + '\n\nName: ' + u.name + '\nLog in with: ' + (u.mobile || u.ownMobile ? 'your mobile number ' + (u.mobile || u.ownMobile) : 'your employee ID ' + u.empId) + '\nTemporary password: ' + temp +
           '\n\nYou will set your own password at first login.';
   openSheet(`
@@ -807,6 +833,7 @@ function credSheet(u, temp, isNew){
       <div><small>Log in with</small><b class="mono">${esc(u.mobile || u.ownMobile || u.empId)}</b></div>
       <div><small>Temporary password</small><b class="mono">${esc(temp)}</b></div>
     </div>
+    ${done ? `<p class="hint" style="margin:0 0 12px"><b>${esc(done)}</b></p>` : ''}
     ${u.mobile || u.ownMobile ? `<a class="btn wa" target="_blank" rel="noopener" href="https://wa.me/91${esc(u.ownMobile || u.mobile)}?text=${encodeURIComponent(creds)}">Send on WhatsApp</a>` : ''}
     <button class="btn" data-act="copyCreds">Copy details</button>
     <button class="btn primary" data-act="closeSheet">Done</button>`);
@@ -921,11 +948,18 @@ const ACT = {
       document.querySelectorAll('#sheet select[data-app]').forEach(s => { if (s.value) access[s.dataset.app] = s.value; else delete access[s.dataset.app]; });
       const u = { empId:id, name:$('#f-name').value.trim(), mobile:$('#f-mobile').value.replace(/\D/g,'').slice(-10), ownMobile:$('#f-own').value.replace(/\D/g,'').slice(-10),
                   designation:$('#f-desig').value.trim(), email:$('#f-email').value.trim(), isAdmin:$('#f-admin').checked, reportsTo:$('#f-rep').value, access };
+      const take = isNew && $('#f-take') ? $('#f-take').value : '', later = take && (document.querySelector('input[name=takeWhen]:checked') || {}).value === 'later', lead = later ? (A.users.find(x => x.empId === u.reportsTo) || {}).name : '';
+      if (later && !lead) throw new Error('Kindly choose the Team Leader in "Reports to". The Team Leader looks after the enquiries until the training is complete.');
+      if (take && !access.ENQ) throw new Error('Kindly give access to Enquiries, so that the enquiries can be given.');
       const r = await api('saveUser', { user:u, isNew });
+      let done = '';
+      if (take) try { const t = await billPost('takeOver', { from:take, to:r.name || u.name, via:lead, mode:later ? 'later' : 'now' }), c = takeCount(t) + (t.quotes ? (takeCount(t) ? ', ' : '') + t.quotes + ' quotation' + (t.quotes === 1 ? '' : 's') : '');
+          done = (later ? `Given to ${t.with} until ${t.to} completes the training: ` : `Given to ${t.to}: `) + (c || 'nothing was open') + '.' + (t.filesLeft ? ` ${t.filesLeft} billing file${t.filesLeft === 1 ? ' was' : 's were'} not moved, as New Vehicle Billing access is not given.` : '') + (t.quotesError ? ' The quotations could not be moved: ' + t.quotesError : ''); }
+        catch(e){ done = 'The login is made, but the work of ' + take + ' could not be moved: ' + e.message + ' Kindly move it from Enquiries, People.'; }
       u.name = r.name || u.name;
       await loadAdmin();
       if (id === S.user.empId) refreshMe();
-      if (r.tempPassword) credSheet(u, r.tempPassword, true); else { closeSheet(); toast('Saved'); }
+      if (r.tempPassword) credSheet(u, r.tempPassword, true, done); else { closeSheet(); toast('Saved'); }
     });
   },
   outAllAsk(){
