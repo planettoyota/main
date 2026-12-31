@@ -734,17 +734,18 @@ function renderStaff(){
   const t = q.trim().toLowerCase();
   const list = A.users
     .filter(u => (flt === 'active') === u.active)
-    .filter(u => !t || (u.name + ' ' + u.empId + ' ' + u.mobile + ' ' + u.designation + ' ' + (u.email || '')).toLowerCase().includes(t))
+    .filter(u => !t || (u.name + ' ' + u.empId + ' ' + u.mobile + ' ' + (u.ownMobile || '') + ' ' + u.designation + ' ' + (u.email || '')).toLowerCase().includes(t))
     .sort((a,b) => a.name.localeCompare(b.name));
   const live = id => { const a = A.apps.find(x => x.id === id); return a && a.active; };
   box.innerHTML = '<div class="list">' + (list.map(u => {
     const n = Object.keys(u.access).filter(live).length;
     return `<button class="row" data-act="editUser" data-id="${esc(u.empId)}">
       <span class="ini">${esc(initials(u.name))}</span>
-      <span class="grow"><b>${esc(u.name)}</b><small>${esc([u.designation, u.mobile, u.email || 'no email', u.reportsTo && (A.users.find(x => x.empId === u.reportsTo) || {}).name ? 'TL: ' + A.users.find(x => x.empId === u.reportsTo).name : ''].filter(Boolean).join(' · ') || '—')}</small></span>
+      <span class="grow"><b>${esc(u.name)}</b><small>${esc([u.designation, u.mobile || (u.ownMobile ? 'own no. ' + u.ownMobile : ''), u.email || 'no email', u.reportsTo && (A.users.find(x => x.empId === u.reportsTo) || {}).name ? 'TL: ' + A.users.find(x => x.empId === u.reportsTo).name : ''].filter(Boolean).join(' · ') || '—')}</small></span>
       <span class="pills">
         <span class="pill">${n} app${n === 1 ? '' : 's'}</span>
         ${u.isAdmin ? '<span class="pill ok">Admin</span>' : ''}
+        ${u.active && !u.mobile ? '<span class="pill warn">Office number pending</span>' : ''}
         ${u.offWhy === 'Resigned' ? `<span class="pill off">${u.active ? 'Leaving' : 'Resigned'}</span>` : !u.active && u.offWhy ? '<span class="pill warn">Temporary</span>' : ''}
         ${u.locked ? '<span class="pill off">Locked</span>' : u.mustChange && u.active ? '<span class="pill warn">Not logged in yet</span>' : ''}
       </span></button>`;
@@ -754,12 +755,13 @@ function renderStaff(){
 const offDay = d => d ? d.split('-').reverse().join('-') : '';
 function offText(u){ return u.offWhy === 'Resigned' ? (u.active ? 'Resigned. The login ends by itself after ' + offDay(u.offAt) : 'Resigned, last working day ' + offDay(u.offAt)) : !u.active && u.offWhy ? 'Temporarily inactive since ' + offDay(u.offAt) : ''; }
 function userSheet(u){
-  const isNew = !u; u = u || { empId:'', name:'', mobile:'', email:'', designation:'', isAdmin:false, active:true, access:{} };
+  const isNew = !u; u = u || { empId:'', name:'', mobile:'', ownMobile:'', email:'', designation:'', isAdmin:false, active:true, access:{} };
   const me = !isNew && u.empId === S.user.empId;
   openSheet(`
     <h3>${isNew ? 'Add staff' : esc(u.name)}</h3>
     <label>Full name<input id="f-name" value="${esc(u.name)}" autocomplete="off" autocapitalize="words" placeholder="e.g. Rahul Yadav"></label>
-    <label>Mobile (10 digits, shown with the name at login)<input id="f-mobile" value="${esc(u.mobile)}" inputmode="numeric" autocomplete="off"></label>
+    <label>Office number<input id="f-mobile" value="${esc(u.mobile)}" inputmode="numeric" autocomplete="off" placeholder="Leave blank until it is issued"></label>
+    <label>Own mobile number (used for login until the office number is issued)<input id="f-own" value="${esc(u.ownMobile || '')}" inputmode="numeric" autocomplete="off" placeholder="10 digits"></label>
     <label>Designation<input id="f-desig" value="${esc(u.designation)}" autocomplete="off" placeholder="e.g. Sales Executive"></label>
     <label>Email (for the apps' emails)<input id="f-email" type="email" inputmode="email" value="${esc(u.email || '')}" autocomplete="off" placeholder="e.g. name@planettoyota.in"></label>
     <label>Reports to (Team Leader)<select id="f-rep"><option value="">Nobody</option>${A.users.filter(x => x.active && x.empId !== u.empId).sort((a,b) => a.name.localeCompare(b.name)).map(x => `<option value="${esc(x.empId)}" ${x.empId === u.reportsTo ? 'selected' : ''}>${esc(x.name)}${x.designation ? ' · ' + esc(x.designation) : ''}</option>`).join('')}</select></label>
@@ -796,16 +798,16 @@ function appSheet(a){
     <button class="btn primary" data-act="saveApp" data-new="${isNew ? 1 : ''}">${isNew ? 'Add app' : 'Save'}</button>`);
 }
 function credSheet(u, temp, isNew){
-  creds = 'Planet Toyota Staff Portal\n' + portalLink() + '\n\nName: ' + u.name + '\nLog in with: ' + (u.mobile ? 'your mobile number ' + u.mobile : 'your employee ID ' + u.empId) + '\nTemporary password: ' + temp +
+  creds = 'Planet Toyota Staff Portal\n' + portalLink() + '\n\nName: ' + u.name + '\nLog in with: ' + (u.mobile || u.ownMobile ? 'your mobile number ' + (u.mobile || u.ownMobile) : 'your employee ID ' + u.empId) + '\nTemporary password: ' + temp +
           '\n\nYou will set your own password at first login.';
   openSheet(`
     <h3>${isNew ? 'Login created' : 'Password reset'}</h3>
     <p class="hint" style="margin:0">Share this with ${esc(u.name)}. It is shown only once, and they must set their own password at first login.</p>
     <div class="cred">
-      <div><small>Name to select at login</small><b>${esc(u.name)}</b></div>
+      <div><small>Log in with</small><b class="mono">${esc(u.mobile || u.ownMobile || u.empId)}</b></div>
       <div><small>Temporary password</small><b class="mono">${esc(temp)}</b></div>
     </div>
-    ${u.mobile ? `<a class="btn wa" target="_blank" rel="noopener" href="https://wa.me/91${esc(u.mobile)}?text=${encodeURIComponent(creds)}">Send on WhatsApp</a>` : ''}
+    ${u.mobile || u.ownMobile ? `<a class="btn wa" target="_blank" rel="noopener" href="https://wa.me/91${esc(u.ownMobile || u.mobile)}?text=${encodeURIComponent(creds)}">Send on WhatsApp</a>` : ''}
     <button class="btn" data-act="copyCreds">Copy details</button>
     <button class="btn primary" data-act="closeSheet">Done</button>`);
 }
@@ -917,7 +919,7 @@ const ACT = {
       const old = A.users.find(u => u.empId === id);
       const access = Object.assign({}, old ? old.access : {});
       document.querySelectorAll('#sheet select[data-app]').forEach(s => { if (s.value) access[s.dataset.app] = s.value; else delete access[s.dataset.app]; });
-      const u = { empId:id, name:$('#f-name').value.trim(), mobile:$('#f-mobile').value.replace(/\D/g,'').slice(-10),
+      const u = { empId:id, name:$('#f-name').value.trim(), mobile:$('#f-mobile').value.replace(/\D/g,'').slice(-10), ownMobile:$('#f-own').value.replace(/\D/g,'').slice(-10),
                   designation:$('#f-desig').value.trim(), email:$('#f-email').value.trim(), isAdmin:$('#f-admin').checked, reportsTo:$('#f-rep').value, access };
       const r = await api('saveUser', { user:u, isNew });
       u.name = r.name || u.name;
